@@ -1229,7 +1229,7 @@ class _Core:
                     if raw is None:
                         return None
                     values[name] = raw
-        note = self.chip and tbl.hw_note(insn, self.chip)
+        note = self.chip and tbl.hw_note(insn, self.chip, values)
         if note:
             msg = f"{item.loc}: {insn.id} {note} on the {self.chip} (isa/pi32v2.toml, hw)"
             if self.chip_errors:

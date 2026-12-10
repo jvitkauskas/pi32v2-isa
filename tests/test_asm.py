@@ -559,3 +559,17 @@ class ChipWarnings(unittest.TestCase):
         warnings = []
         asm.assemble_source(self.SRC, "x.s", features={"instrev3"}, warnings=warnings)
         self.assertEqual(warnings, [])
+
+    def test_copex_warns_only_for_unpredictable_modes(self):
+        src = ("\t.text\n"
+               "\tr1_r0 = copex(r1_r0) (0)\n"
+               "\tr1_r0 = copex(r1_r0) (15)\n"
+               "\tr1_r0 = copex(r1_r0) (31)\n"
+               "\tr1_r0 = copex(r1_r0) (47)\n")
+        warnings = []
+        asm.assemble_source(src, "c.s", chip="ac791n", warnings=warnings)
+        self.assertEqual(warnings, [
+            "c.s:3: copex.ppi gives unpredictable results on the ac791n (isa/pi32v2.toml, hw)",
+            "c.s:4: copex.ppi gives unpredictable results on the ac791n (isa/pi32v2.toml, hw)",
+            "c.s:5: copex.ppi gives unpredictable results on the ac791n (isa/pi32v2.toml, hw)",
+        ])

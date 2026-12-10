@@ -97,7 +97,7 @@ class Insn:
     asm_syntax: str = ""    # how the assembler wants the line, when it differs from objdump's syntax
     body: str = ""          # a block opener: the field whose value is the body's length in bytes
     block: dict[str, str] = field(default_factory=dict)  # if-block opener: {"then": f, "else": f} implied fields
-    hw: dict[str, str] = field(default_factory=dict)     # chip -> "resets", "nop", "unpredictable" or "as:<id>"
+    hw: dict[str, str | dict] = field(default_factory=dict)  # chip -> kind string or {kind, field, [mask], values}
 
     @property
     def nbits(self):
@@ -308,11 +308,36 @@ def check(table, sources=None):
         for chip, what in i.hw.items():
             if chip not in CHIPS:
                 errors.append(f"{where}: unknown chip {chip!r} in hw")
-            if what.startswith("as:"):
-                if what[3:] not in ids or what[3:] == i.id:
-                    errors.append(f"{where}: hw {chip} = {what!r} names no other entry")
-            elif what not in HW_KINDS:
-                errors.append(f"{where}: hw {chip} = {what!r} is not one of {sorted(HW_KINDS)} or as:<id>")
+            if isinstance(what, dict):
+                extra = set(what) - {"kind", "field", "mask", "values"}
+                if extra or not {"kind", "field", "values"} <= set(what):
+                    errors.append(f"{where}: hw {chip} table needs kind, field and values (optional mask)")
+                    continue
+                kind = what["kind"]
+                fname = what["field"]
+                mask = what.get("mask")
+                vals = what["values"]
+                if fname not in i.fields or i.fields[fname].kind not in NUMERIC:
+                    errors.append(f"{where}: hw {chip} field {fname!r} is not a numeric field")
+                if mask is not None and (not isinstance(mask, int) or isinstance(mask, bool) or mask <= 0):
+                    errors.append(f"{where}: hw {chip} mask must be a positive integer")
+                if (not isinstance(vals, list) or not vals
+                        or any(not isinstance(v, int) or isinstance(v, bool) for v in vals)):
+                    errors.append(f"{where}: hw {chip} values must be a non-empty list of integers")
+                elif mask is not None and any(v < 0 or v > mask for v in vals):
+                    errors.append(f"{where}: hw {chip} values must lie in 0..{mask}")
+            elif isinstance(what, str):
+                kind = what
+            else:
+                errors.append(f"{where}: hw {chip} must be a string or table")
+                continue
+            if not isinstance(kind, str):
+                errors.append(f"{where}: hw {chip} kind must be a string")
+            elif kind.startswith("as:"):
+                if kind[3:] not in ids or kind[3:] == i.id:
+                    errors.append(f"{where}: hw {chip} = {kind!r} names no other entry")
+            elif kind not in HW_KINDS:
+                errors.append(f"{where}: hw {chip} = {kind!r} is not one of {sorted(HW_KINDS)} or as:<id>")
             if "hardware" not in i.sources:
                 errors.append(f"{where}: hw needs the source 'hardware'")
         if i.status not in STATUSES:
@@ -351,13 +376,36 @@ def check(table, sources=None):
     return errors
 
 
-def hw_note(insn, chip):
-    """What `insn` does on `chip` when that is not what its syntax says ("resets the chip", "runs as add4..."), or
-    None."""
+def _hw_kind_text(kind):
+    return f"runs as {kind[3:]}" if kind.startswith("as:") else HW_KINDS[kind]
+
+
+def hw_spec(insn, chip):
+    """Return (note, field, mask, values) for `insn` on `chip`, or None.
+    For a whole-instruction entry, field, mask and values are None."""
     what = insn.hw.get(chip)
     if what is None:
         return None
-    return f"runs as {what[3:]}" if what.startswith("as:") else HW_KINDS[what]
+    if isinstance(what, str):
+        return (_hw_kind_text(what), None, None, None)
+    return (_hw_kind_text(what["kind"]), what["field"], what.get("mask"), tuple(what["values"]))
+
+
+def hw_note(insn, chip, values=None):
+    """What `insn` does on `chip` when that is not what its syntax says ("resets the chip", "runs as add4..."), or
+    None. When the entry is scoped to specific values of a numeric field, `values` (raw field dict) is checked."""
+    spec = hw_spec(insn, chip)
+    if spec is None:
+        return None
+    note, fname, mask, cond_values = spec
+    if fname is None:
+        return note
+    if values is None or fname not in values:
+        return None
+    v = values[fname]
+    if mask is not None:
+        v &= mask
+    return note if v in cond_values else None
 
 
 def shown_by_objdump(insn, cpu="generic", features=(), release=CURRENT_RELEASE):

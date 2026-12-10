@@ -135,11 +135,20 @@ class HardwareBehaviour(unittest.TestCase):
         self.assertEqual(table.hw_note(t.by_id("sat8.u.rr"), "ac791n"), "runs as sat16.u.rr")
         self.assertEqual(table.hw_note(t.by_id("madd.mem2.hh.i.u"), "ac791n"), "resets the chip")
         self.assertIsNone(table.hw_note(t.by_id("add.rrr"), "ac791n"))
+        copex = t.by_id("copex.ppi")
+        self.assertIsNone(table.hw_note(copex, "ac791n"))
+        self.assertIsNone(table.hw_note(copex, "ac791n", {"n": 0}))
+        self.assertIsNone(table.hw_note(copex, "ac791n", {"n": 14}))
+        self.assertEqual(table.hw_note(copex, "ac791n", {"n": 15}), "gives unpredictable results")
+        self.assertEqual(table.hw_note(copex, "ac791n", {"n": 31}), "gives unpredictable results")
+        self.assertEqual(table.hw_note(copex, "ac791n", {"n": 47}), "gives unpredictable results")
 
     def test_hw_values_are_checked(self):
         hw = dict(sources=["kagaimiq-jielie", "hardware"])
         for bad, why in (({"ac000": "nop"}, "unknown chip"), ({"ac791n": "explodes"}, "is not one of"),
-                         ({"ac791n": "as:nothing"}, "names no other entry"), ({"ac791n": "as:t"}, "names no other")):
+                         ({"ac791n": "as:nothing"}, "names no other entry"), ({"ac791n": "as:t"}, "names no other"),
+                         ({"ac791n": {"kind": "unpredictable", "field": "n", "values": [15]}}, "is not a numeric field"),
+                         ({"ac791n": {"kind": "unpredictable"}}, "needs kind, field and values")):
             self.assertTrue(any(why in p for p in table.check(Table(format=1, insns=[insn(hw=bad, **hw)]),
                                                               sources=SOURCES | {"hardware"})), bad)
         self.assertTrue(any("needs the source 'hardware'" in p for p in problems(insn(hw={"ac791n": "nop"}))))
