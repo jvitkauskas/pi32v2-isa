@@ -351,7 +351,7 @@ def make_pair_cases(tab, insns, per_entry, rng):
             values = {f: rng.randrange(1 << w) for f, w in widths.items()}
             regs = [rng.getrandbits(32) if rng.random() < 0.5 else rng.choice(EDGES) for _ in range(16)]
             try:
-                writes, _ = model(list(regs), 0, check.operands(plain, values))
+                writes, _ = model(list(regs), 0, check.operands(plain, check.plain_fields(plain, i, values)))
             except Exception:
                 continue
             dest = sorted(writes)

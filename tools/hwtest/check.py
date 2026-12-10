@@ -40,6 +40,15 @@ sys.path.insert(0, str(HERE.parent.parent))
 from pi32v2isa import codec, table  # noqa: E402
 
 
+def plain_fields(plain, twin, raw):
+    """The raw values of a parallel twin's fields under the names its plain form gives the same bits (the
+    floating-point twins call theirs d, a, b where the plain forms have r, s, t)."""
+    if set(raw) == set(plain.fields):
+        return dict(raw)
+    at = {tuple(plain.field_bits(f)): f for f in plain.fields}
+    return {at[tuple(twin.field_bits(f))]: v for f, v in raw.items()}
+
+
 def operands(insn, raw):
     op = {"raw": dict(raw)}
     for name, f in insn.fields.items():
@@ -132,7 +141,11 @@ def check(records, tab, models, ids=None, pats=None):
             continue
         insn = tab.by_id(i)
         fn = models[model]
-        op = operands(insn, rec["values"])
+        if i.endswith(".p"):        # its model is the plain form's
+            plain = tab.by_id(i[:-2])
+            op = operands(plain, plain_fields(plain, insn, rec["values"]))
+        else:
+            op = operands(insn, rec["values"])
         v2 = "exit" in rec
         if takes_state(fn):
             if not v2 or pats is None or rec["batch"] not in pats:

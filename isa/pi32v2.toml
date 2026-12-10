@@ -17317,7 +17317,7 @@ decode_requires = ["fprev1"]
 summary = "Binary32 multiply-add with separate product rounding: rd = rd + round32(rs * rt)."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). [hardware] hw/fm1-2026-10-24/results.jsonl, hw/fm1-2026-10-24/followup-s.jsonl and hw/fm1-2026-10-24/followup-s2.jsonl: Psr survives. Earlier fused and separate-rounding ambiguity is settled: (1+2^-23)*(1-2^-23) with accumulator -1 returns +0, not fused -2^-46; max-finite * 2 with accumulator -max-finite returns +infinity. Product is rounded to nearest-even binary32 before a nearest-even add; a half-min-subnormal product rounds to zero before accumulation. Subnormal inputs/results are retained. NaN in either source/accumulator, zero * infinity or cancelling infinities gives 0x7f800001; -0 accumulated with -0 stays -0. S2 confirms positive 0x7f800001 for both NaN signs/classes and varied payloads in either source/accumulator. Invalid products followed by either infinite accumulator still give 0x7f800001; overflowed products and signed/tie underflow cases agree with separate product rounding."
+notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). [hardware] hw/fm1-2026-10-24/results.jsonl, hw/fm1-2026-10-24/followup-s.jsonl and hw/fm1-2026-10-24/followup-s2.jsonl: Psr survives. Earlier fused and separate-rounding ambiguity is settled: (1+2^-23)*(1-2^-23) with accumulator -1 returns +0, not fused -2^-46; max-finite * 2 with accumulator -max-finite returns +infinity. Product is rounded to nearest-even binary32 before a nearest-even add; a half-min-subnormal product rounds to zero before accumulation. Subnormal inputs/results are retained. NaN in either source/accumulator, zero * infinity or cancelling infinities gives 0x7f800001; -0 accumulated with -0 stays -0. S2 confirms positive 0x7f800001 for both NaN signs/classes and varied payloads in either source/accumulator. Invalid products followed by either infinite accumulator still give 0x7f800001; overflowed products and signed/tie underflow cases agree with separate product rounding. hw/smk37-2026-12-10-fp-pairs: 4 cycles, as many as mul.f then add.f."
 
 [[insn.example]]
 bytes = "3f e5 07 00"
@@ -17354,7 +17354,7 @@ decode_requires = ["fprev1"]
 summary = "Binary32 multiply-subtract with separate product rounding: rd = rd - round32(rs * rt)."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). [hardware] hw/fm1-2026-10-24/results.jsonl, hw/fm1-2026-10-24/followup-s.jsonl and hw/fm1-2026-10-24/followup-s2.jsonl: Psr survives. Earlier fused and separate-rounding ambiguity is settled: (1+2^-23)*(1-2^-23) with accumulator +1 returns +0, not fused +2^-46; max-finite * 2 with accumulator +max-finite returns -infinity. Product is rounded to nearest-even binary32 before a nearest-even subtraction; a half-min-subnormal product rounds to zero before accumulation. Subnormal inputs/results are retained. NaN in either source/accumulator, zero * infinity or same-signed infinity subtraction gives 0x7f800001; -0 minus -0 gives +0. S2 confirms positive 0x7f800001 for both NaN signs/classes and varied payloads in either source/accumulator. Invalid products followed by either infinite accumulator still give 0x7f800001; overflowed products and signed/tie underflow cases agree with separate product rounding."
+notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). [hardware] hw/fm1-2026-10-24/results.jsonl, hw/fm1-2026-10-24/followup-s.jsonl and hw/fm1-2026-10-24/followup-s2.jsonl: Psr survives. Earlier fused and separate-rounding ambiguity is settled: (1+2^-23)*(1-2^-23) with accumulator +1 returns +0, not fused +2^-46; max-finite * 2 with accumulator +max-finite returns -infinity. Product is rounded to nearest-even binary32 before a nearest-even subtraction; a half-min-subnormal product rounds to zero before accumulation. Subnormal inputs/results are retained. NaN in either source/accumulator, zero * infinity or same-signed infinity subtraction gives 0x7f800001; -0 minus -0 gives +0. S2 confirms positive 0x7f800001 for both NaN signs/classes and varied payloads in either source/accumulator. Invalid products followed by either infinite accumulator still give 0x7f800001; overflowed products and signed/tie underflow cases agree with separate product rounding. hw/smk37-2026-12-10-fp-pairs: 4 cycles, as many as mul.f then sub.f."
 
 [[insn.example]]
 bytes = "3f e5 08 00"
@@ -29036,8 +29036,8 @@ group = "fpu"
 decode_requires = ["fprev1"]
 summary = "Single-precision float add: rd = rs + rt. Issued in parallel with the next instruction (the # form)."
 status = "confirmed"
-sources = ["oracle", "compiler"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [compiler] emitted as the first half of a pair: `X #` followed by a 16-bit load or store (the pair issues together; the second instruction reads the registers as they were before the first writes)."
+sources = ["oracle", "compiler", "hardware"]
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [compiler] emitted as the first half of a pair: `X #` followed by a 16-bit load or store (the pair issues together; the second instruction reads the registers as they were before the first writes). [hardware] hw/smk37-2026-12-10-fp-pairs: 16 cases with a 16-bit load or store match the plain form's model (binary32)."
 
 [[insn.example]]
 bytes = "3f f5 00 00"
@@ -29073,8 +29073,8 @@ group = "fpu"
 decode_requires = ["fprev1"]
 summary = "Single-precision float subtract: rd = rs - rt. Issued in parallel with the next instruction (the # form)."
 status = "confirmed"
-sources = ["oracle"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. Floating-point format and exception behavior are unknown."
+sources = ["oracle", "hardware"]
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] hw/smk37-2026-12-10-fp-pairs: 16 cases with a 16-bit load or store match the plain form's model (binary32)."
 
 [[insn.example]]
 bytes = "3f f5 01 00"
@@ -29110,8 +29110,8 @@ group = "fpu"
 decode_requires = ["fprev1"]
 summary = "Single-precision float multiply: rd = rs * rt. Issued in parallel with the next instruction (the # form)."
 status = "confirmed"
-sources = ["oracle", "compiler"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [compiler] seen at -O0 paired with a stack store."
+sources = ["oracle", "compiler", "hardware"]
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [compiler] seen at -O0 paired with a stack store. [hardware] hw/smk37-2026-12-10-fp-pairs: 16 cases with a 16-bit load or store match the plain form's model (binary32)."
 
 [[insn.example]]
 bytes = "3f f5 02 00"
@@ -29290,8 +29290,8 @@ group = "fpu"
 decode_requires = ["fprev1"]
 summary = "Accumulate a floating-point product into a general register, marked for parallel issue."
 status = "confirmed"
-sources = ["oracle"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. Floating-point format and exception behavior are unknown. Whether the arithmetic is fused is unknown."
+sources = ["oracle", "hardware"]
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] hw/smk37-2026-12-10-fp-pairs: 16 cases with a 16-bit load or store match the plain form's model (binary32, the product rounded first)."
 
 [[insn.example]]
 bytes = "3f f5 07 00"
@@ -29327,8 +29327,8 @@ group = "fpu"
 decode_requires = ["fprev1"]
 summary = "Accumulate a floating-point product into a general register, marked for parallel issue."
 status = "confirmed"
-sources = ["oracle"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. Floating-point format and exception behavior are unknown. Whether the arithmetic is fused is unknown."
+sources = ["oracle", "hardware"]
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] hw/smk37-2026-12-10-fp-pairs: 16 cases with a 16-bit load or store match the plain form's model (binary32, the product rounded first)."
 
 [[insn.example]]
 bytes = "3f f5 08 00"

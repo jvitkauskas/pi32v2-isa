@@ -72,10 +72,13 @@ _block_models()
 # --------------------------------------------------------------------------------------- parallel twins ---
 
 def half_mask(text):
-    """The bits a form writes in its destination register when it writes one half (`r3.h = ...`), from the
-    case's text (the half is often an enum field)."""
-    m = re.match(r"r\d+\.([hl]) ", text)
-    return None if not m else (0xFFFF0000 if m.group(1) == "h" else 0x0000FFFF)
+    """The bits a form writes in its destination register when it writes one half, from the case's text (the half
+    is often an enum field): `r3.h = ...`; `r3.b3 = ...`, which writes the byte's half, its other byte as it was
+    (hw/smk37-2026-12-10-fp-pairs); and the AC791N's `rN = popcnt(rM_rL)`, which runs as mov.half to the low one."""
+    if re.match(r"r\d+ = popcnt\(r\d+_r\d+\)", text):
+        return 0x0000FFFF
+    m = re.match(r"r\d+\.([hl]|b[0-3]) ", text)
+    return None if not m else (0xFFFF0000 if m.group(1) in ("h", "b2", "b3") else 0x0000FFFF)
 
 
 def pair(plain):

@@ -15,6 +15,7 @@ before every write and stay with the owner; no flash image, RAM dump or vendor f
 | [fm1-2026-10-24-v4](fm1-2026-10-24-v4/README.md) | Control flow, returns, special-register writes |
 | [fm1-2026-10-24-v5](fm1-2026-10-24-v5/README.md) | Return selection, block aliases, handlers in RAM. Analysis: [report5-b](report5-b.md), [report5-d](report5-d.md), [report5-k](report5-k.md), [report5-m](report5-m.md) |
 | [fm1-2026-11-14-bit12](fm1-2026-11-14-bit12/README.md) | The `x2` dual multiplies only objdump 20250324.1 prints; pair loads and stores ignore second-word bit 12; a parallel pair is one unit of an `if` block |
+| [smk37-2026-12-10-fp-pairs](smk37-2026-12-10-fp-pairs/README.md) | 50 parallel twins run 3 skipped, the floating-point ones among them; partial writes are by halves; `madd.f`/`msub.f` take 4 cycles, as `mul.f` + `add.f` |
 | [fm1-2026-11-15-excprobe](fm1-2026-11-15-excprobe/README.md) | Misaligned accesses (always trap, 7 instructions late, move the aligned-down word), divide by zero and the FPU traps under EMU_CON, one `rep` runs at most 32 times, the PC-limit guard (one trip until DBG_CON bit 18), cycle costs, and words only fm1-emu decoded |
 
 ## The chip as a system (test applications installed in the application area)

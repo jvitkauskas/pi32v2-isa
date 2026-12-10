@@ -239,8 +239,8 @@ single currents; macro-string is still 6.2% slower, see below). What made the di
   made again instead of reloaded (a reload is 2 cycles, the constant 1).
 
 Instruction costs measured in the chip's download mode (code and data in SRAM, the ROM's clock): ALU 1 cycle, load 2,
-store 1.5, float add and multiply 2 (not pipelined), float divide 4, integer multiply 3, a taken branch 7.5 to 10, an
-untaken one 1, an `if (...) {` block about 2. Pair and multi-register accesses (`d[...]`, `{r, r} = [r+]`) take as
+store 1.5, float add and multiply 2 (not pipelined), `madd.f`/`msub.f` 4, float divide 4, integer
+multiply 3, a taken branch 7.5 to 10, an untaken one 1, an `if (...) {` block about 2. Pair and multi-register accesses (`d[...]`, `{r, r} = [r+]`) take as
 long as the single ones: JieLi's compiler uses them for size, they are no faster. A simulator count of
 instructions (`tools/llvm/sim.py`) is not a measure of speed: it counted such a pair as one, and it does not see
 the clock, the flash and the cache.
