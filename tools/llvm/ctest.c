@@ -20,6 +20,9 @@ int f_minmax(int a, int b, int c) {
   int lo = a < b ? a : b, hi = a < b ? b : a;
   return c < lo ? lo : c > hi ? hi : c;
 }
+int f_sat16(int x) { return x < -32768 ? -32768 : x > 32767 ? 32767 : x; }
+int f_usat16(int x) { return (u32)x > 65535 ? 65535 : x; }
+int f_mixed16(int x) { return x < 0 ? 0 : x > 65535 ? 65535 : x; }
 int f_bits(int a) {
   u32 x = a;
   int n = 0;
@@ -132,6 +135,18 @@ int l_cmp(int a, int b, int c, int d) {
 /* floating point and 64-bit multiply/divide: library helpers (compiler-rt's for the LLVM build) */
 static float fx(int a) { return (float)(a >> 6) / 64.0f; }
 static int fbits(float f) { union { float f; int i; } u = {f}; return u.i; }
+/* Keep the selects in float until the store, before inspecting the result bits. */
+int g_clamp(int bits) {
+  union { int i; float f; } u = {bits};
+  float x = u.f > -1.5f ? u.f : -1.5f;
+  volatile float y = x < 1.5f ? x : 1.5f;
+  return fbits(y);
+}
+int g_positive(int bits) {
+  union { int i; float f; } u = {bits};
+  volatile float y = u.f > 0.0f ? u.f : 0.0f;
+  return fbits(y);
+}
 int g_fadd(int a, int b) { return fbits(fx(a) + fx(b)); }
 int g_fsub(int a, int b) { return fbits(fx(a) - fx(b)); }
 int g_fmul(int a, int b) { return fbits(fx(a) * fx(b)); }
@@ -263,6 +278,8 @@ int f_bitops(int a, int b) {
   b &= 31;
   return (a | (1u << b)) ^ (a & ~(1u << b)) ^ (a ^ (1u << b)) ^ (a & (1u << b)) ^ (a & ~b);
 }
+int f_insert_top(int a, int b) { return (a & 255) | ((u32)b << 8); }
+int f_insert_bit(int a, int b) { return (a & ~256u) | ((b & 1u) << 8); }
 int f_insert(int a, int b, int c) {
   int r = (a & ~0xff00) | ((b & 0xff) << 8);
   r ^= (c & ~0x7f80) | (b << 7 & 0x7f80);
