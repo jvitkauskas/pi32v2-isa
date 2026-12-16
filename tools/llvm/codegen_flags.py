@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: MIT-0
 """What the LLVM code generator must know about the table forms it uses (gen_td.py adds it to the records).
 
-Every other instruction keeps the defaults of PI32V2InstrFormats.td (has side effects, no memory access): only
-the assembler and disassembler use those. The table says what the syntax is; this says what LLVM's passes need
-to move, delete or schedule an instruction. psr (N Z C V) is clobbered by every ALU form listed here, which is
-what the hardware runs showed for the arithmetic ones (docs/COMPILER.md) and safe for the rest.
+Instructions used only by the assembler and disassembler keep the conservative defaults in
+PI32V2InstrFormats.td. LLVM models each ALU form below as defining the whole status register
+so it preserves flag dependencies even when an instruction writes only carry, as the pair
+multiply-accumulates do (docs/COMPILER.md).
 """
 
 ALU = """add.rrr.l sub.rrr.l and.rrr or.rrr xor.rrr lsl.rrr lsr.rrr asr.rrr lsl.rri.l lsr.rri.l asr.rri.l mul.rrr
