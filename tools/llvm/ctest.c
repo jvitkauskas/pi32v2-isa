@@ -119,6 +119,9 @@ static int sum(int n, ...) {
 int f_varargs(int a, int b, int c) { return sum(5, a, b, c, a + b, b + c) + sum(1, a); }
 
 i64 l_add(int a, int b, int c, int d) { return ((i64)a << 32 | (u32)b) + ((i64)c << 32 | (u32)d); }
+/* Exercise carry from both immediate add forms without a product that could fuse into a MAC. */
+i64 l_add_s14(int lo, int hi) { return ((u64)(u32)hi << 32 | (u32)lo) + 404; }
+i64 l_add_modimm(int lo, int hi) { return ((u64)(u32)hi << 32 | (u32)lo) + (1u << 23); }
 i64 l_sub(int a, int b, int c, int d) { return ((i64)a << 32 | (u32)b) - ((i64)c << 32 | (u32)d); }
 i64 l_shift(int a, int b, int c) { i64 x = (i64)a << 32 | (u32)b; c &= 63; return (x << c) ^ (x >> (63 - c)); }
 int l_cmp(int a, int b, int c, int d) {
@@ -140,6 +143,11 @@ int g_dmix(int a, int b) {
   double z = x * y + x - y;
   return (int)(z / 4294967296.0) ^ (int)(float)x;   /* in range: an int overflow would be undefined */
 }
+/* Accumulate modulo 2^64, including a carry from the low half. */
+i64 l_mac(int lo, int hi, int x, int y) { return ((u64)(u32)hi << 32 | (u32)lo) + (u64)((i64)x * y); }
+i64 l_umac(int lo, int hi, int x, int y) { return ((u64)(u32)hi << 32 | (u32)lo) + (u64)(u32)x * (u32)y; }
+int f_q24(int x, int y) { return (int)(((i64)x * y + (1 << 23)) >> 24); }
+int f_q15(int x, int y) { return (int)(((i64)x * y + (1 << 14)) >> 15); }
 i64 l_mul(int a, int b, int c, int d) { return ((i64)a << 32 | (u32)b) * ((i64)c << 32 | (u32)d); }
 i64 l_div(int a, int b, int c, int d) {
   i64 x = (i64)a << 32 | (u32)b, y = (i64)c << 32 | (u32)d;

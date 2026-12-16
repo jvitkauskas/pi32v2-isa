@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: MIT-0
 """What the LLVM code generator must know about the table forms it uses (gen_td.py adds it to the records).
 
-Every other instruction keeps the defaults of PI32V2InstrFormats.td (has side effects, no memory access): only
-the assembler and disassembler use those. The table says what the syntax is; this says what LLVM's passes need
-to move, delete or schedule an instruction. psr (N Z C V) is clobbered by every ALU form listed here, which is
-what the hardware runs showed for the arithmetic ones (docs/COMPILER.md) and safe for the rest.
+Instructions used only by the assembler and disassembler keep the conservative defaults in
+PI32V2InstrFormats.td. LLVM models each ALU form below as defining the whole status register
+so it preserves flag dependencies even when an instruction writes only carry, as the pair
+multiply-accumulates do (docs/COMPILER.md).
 """
 
 ALU = """add.rrr.l sub.rrr.l and.rrr or.rrr xor.rrr lsl.rrr lsr.rrr asr.rrr lsl.rri.l lsr.rri.l asr.rri.l mul.rrr
 div.u.rrr div.s.rrr add.s14.rri and.modimm.rri and.nmodimm.rri or.modimm.rri xor.modimm.rri sub.modimm.rri add.modimm.rri
-rsub.modimm.rri or.bit.rrr xor.bit.rrr and.bit.rrr and.invbit.rrr bic.rrr insert.rrii abs.rr mul.u.prr mul.s.prr mul.modimm.rri clz.rr cls.rr div.u.ppr div.s.ppr lsl.pair.r lsr.pair.r asr.pair.r lsl.pair.i lsr.pair.i asr.pair.i rev8.rr smax.rrr smin.rrr umax.rrr umin.rrr ror.rri ror.rrr uextra.rrii sextra.rrii""".split()
+rsub.modimm.rri or.bit.rrr xor.bit.rrr and.bit.rrr and.invbit.rrr bic.rrr insert.rrii abs.rr mul.u.prr mul.s.prr madd.u.prr madd.s.prr mul.modimm.rri clz.rr cls.rr div.u.ppr div.s.ppr lsl.pair.r lsr.pair.r asr.pair.r lsl.pair.i lsr.pair.i asr.pair.i rev8.rr smax.rrr smin.rrr umax.rrr umin.rrr ror.rri ror.rrr uextra.rrii sextra.rrii""".split()
 MOVES = "mov.rr mov.pair li.s16 li.u32 li.modimm add.r_sp_i.l".split()
 LOADS = """ld.w.l ld.bu.l ld.bs.l ld.hu.l ld.hs.l ld.w.sp.l ld.bu.sp.l ld.bs.sp.l ld.hu.sp.l ld.hs.sp.l
 ld.w.idx ld.w.idxs ld.hu.idx ld.hs.idx ld.hu.idxs ld.hs.idxs ld.bu.idx ld.bs.idx
