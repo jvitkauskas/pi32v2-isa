@@ -318,7 +318,7 @@ def main():
             tests.append((name, args, wide))
         if name == "f_sat16":
             tests.extend((name, [x & M], wide) for x in (-32769, -32768, -32767))
-        if name in ("g_clamp", "g_positive"):
+        if name in ("g_clamp", "g_positive", "g_negative"):
             # Both signs of subnormals, 1.5 and its neighbors, infinity and NaNs.
             for x in (1, 0x3FBFFFFF, 0x3FC00000, 0x3FC00001, 0x7F800000, 0x7FC00001, 0x7F800001):
                 tests.extend((name, [x | sign], wide) for sign in (0, 0x80000000))

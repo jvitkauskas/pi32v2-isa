@@ -147,6 +147,11 @@ int g_positive(int bits) {
   volatile float y = u.f > 0.0f ? u.f : 0.0f;
   return fbits(y);
 }
+int g_negative(int bits) {
+  union { int i; float f; } u = {bits};
+  volatile float y = u.f < -0.0f ? u.f : -0.0f;
+  return fbits(y);
+}
 int g_fadd(int a, int b) { return fbits(fx(a) + fx(b)); }
 int g_fsub(int a, int b) { return fbits(fx(a) - fx(b)); }
 int g_fmul(int a, int b) { return fbits(fx(a) * fx(b)); }
