@@ -29217,7 +29217,7 @@ decode_requires = ["fprev1"]
 summary = "Floating-point minimum: rd = fmin(rs, rt). Issued in parallel with the next instruction (the # form)."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] The parallel binary32 minimum matched fmin.rrr with a paired load or store on AC791N (hw/smk37-2026-12-10-fp-pairs/results.jsonl)."
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] On AC791N, the parallel binary32 minimum matched the fmin.rrr model in all eight recorded cases (four paired loads and four paired stores) in hw/smk37-2026-12-10-fp-pairs/results.jsonl. This run did not test signed-zero pairs, two NaNs or exception behavior."
 
 [[insn.example]]
 bytes = "3f f5 05 00"
@@ -29254,7 +29254,7 @@ decode_requires = ["fprev1"]
 summary = "Floating-point maximum: rd = fmax(rs, rt). Issued in parallel with the next instruction (the # form)."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] The parallel binary32 maximum matched fmax.rrr with a paired load or store on AC791N (hw/smk37-2026-12-10-fp-pairs/results.jsonl)."
+notes = "Layout from oracle sweep/fit f53f and vary probes. Decode and assembly agree both with and without fprev1. [hardware] On AC791N, the parallel binary32 maximum matched the fmax.rrr model in all eight recorded cases (four paired loads and four paired stores) in hw/smk37-2026-12-10-fp-pairs/results.jsonl. This run did not test signed-zero pairs, two NaNs or exception behavior."
 
 [[insn.example]]
 bytes = "3f f5 06 00"
