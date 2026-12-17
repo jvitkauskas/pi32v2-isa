@@ -8,7 +8,9 @@ so it preserves flag dependencies even when an instruction writes only carry, as
 multiply-accumulates do (docs/COMPILER.md).
 """
 
-ALU = """add.rrr.l sub.rrr.l and.rrr or.rrr xor.rrr lsl.rrr lsr.rrr asr.rrr lsl.rri.l lsr.rri.l asr.rri.l mul.rrr
+# sat16 sets N/Z. Floating min/max set comparison flags, unlike the FLOAT forms below.
+ALU = """sat16.s.rr sat16.u.rr fmin.rrr fmax.rrr
+add.rrr.l sub.rrr.l and.rrr or.rrr xor.rrr lsl.rrr lsr.rrr asr.rrr lsl.rri.l lsr.rri.l asr.rri.l mul.rrr
 div.u.rrr div.s.rrr add.s14.rri and.modimm.rri and.nmodimm.rri or.modimm.rri xor.modimm.rri sub.modimm.rri add.modimm.rri
 rsub.modimm.rri or.bit.rrr xor.bit.rrr and.bit.rrr and.invbit.rrr bic.rrr insert.rrii abs.rr mul.u.prr mul.s.prr madd.u.prr madd.s.prr mul.modimm.rri clz.rr cls.rr div.u.ppr div.s.ppr lsl.pair.r lsr.pair.r asr.pair.r lsl.pair.i lsr.pair.i asr.pair.i rev8.rr smax.rrr smin.rrr umax.rrr umin.rrr ror.rri ror.rrr uextra.rrii sextra.rrii""".split()
 MOVES = "mov.rr mov.pair li.s16 li.u32 li.modimm add.r_sp_i.l".split()
