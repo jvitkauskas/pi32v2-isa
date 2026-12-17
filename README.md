@@ -30,9 +30,10 @@ Pro uses the same chip family.
   | SLOOP 2.8.1 (Felucca's groovebox fork, both cores) | 563688 (567564) | FM-1: screen, keys, sound, patterns |
 
   Its output is checked against JieLi's compiler in a simulator on every change ([docs/LLVM.md](docs/LLVM.md)).
-- **Rust (proof of concept):** rustc 1.100.0 with a small patch ([jvitkauskas/pi32v2-rust](https://github.com/jvitkauskas/pi32v2-rust)),
-  on the same LLVM, builds `no_std` firmware: [examples/fm1-blink-rust](examples/fm1-blink-rust/) runs on the FM-1
-  (a timer interrupt, Ferris on the screen).
+- **Rust (proof of concept)** — [PI32V2 Rust 1.100.1-1](https://github.com/jvitkauskas/pi32v2-rust/releases/tag/pi32v2-1.100.1-1)
+  builds the `no_std` [FM-1 blink example](examples/fm1-blink-rust/) with the same LLVM backend.
+  In the [hardware test with patched rustc 1.100.0](hw/fm1-2026-11-13-rust-1.100/), a timer interrupt blinked
+  an LED and the screen showed Ferris.
 
 ## Start here
 
