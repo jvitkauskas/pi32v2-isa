@@ -333,3 +333,21 @@ class ChipNotes(unittest.TestCase):
         self.assertIn("r0 = popcnt(r1)\t; ac791n: does nothing\n", outs[0])
         self.assertNotIn("ac791n", outs[1])
         self.assertEqual(outs[0].replace("\t; ac791n: does nothing", ""), outs[1])
+
+    def test_copex_chip_annotation_is_per_mode(self):
+        import contextlib
+        import io
+        import tempfile
+        from pi32v2isa import asm
+        obj = asm.assemble_source("\t.text\n\tr1_r0 = copex(r1_r0) (0)\n\tr1_r0 = copex(r1_r0) (15)\n"
+                                  "\tr1_r0 = copex(r1_r0) (31)\n", "c.s")
+        with tempfile.NamedTemporaryFile(suffix=".o") as f:
+            f.write(obj)
+            f.flush()
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(objdump.main(["-d", "-mcpu=r3", "--chip=ac791n", f.name]), 0)
+            out = buf.getvalue()
+        self.assertIn("r1_r0 = copex(r1_r0) (0)\n", out)
+        self.assertIn("r1_r0 = copex(r1_r0) (15)\t; ac791n: gives unpredictable results\n", out)
+        self.assertIn("r1_r0 = copex(r1_r0) (31)\t; ac791n: gives unpredictable results\n", out)
