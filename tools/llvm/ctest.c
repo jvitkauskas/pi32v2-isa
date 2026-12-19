@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Julius Vitkauskas */
 /* SPDX-License-Identifier: MIT-0 */
 /* C functions for the differential test (tools/llvm/ctest.py): compiled by JieLi's clang and by the LLVM PI32V2
-   target, run in the simulator on the same inputs; the results must agree. Each takes up to four int arguments
+   target, run in the simulator on the same inputs; the results must agree. Each takes word arguments
    and returns an int (f_*) or a long long (l_*). No library calls. */
 
 typedef unsigned u32;
@@ -157,6 +157,15 @@ int g_fsub(int a, int b) { return fbits(fx(a) - fx(b)); }
 int g_fmul(int a, int b) { return fbits(fx(a) * fx(b)); }
 int g_fdiv(int a, int b) { float d = fx(b); return fbits(fx(a) / (d == 0.0f ? 1.0f : d)); }
 int g_fcmp(int a, int b) { float x = fx(a), y = fx(b); return (x < y) | (x <= y) << 1 | (x == y) << 2 | (x > y) << 3; }
+int g_floor_int(int a) {
+  float x = fx(a);
+  int i = (int)x;
+  return i - (x < (float)i);
+}
+int g_floor_float(int a) {
+  float x = fx(a), f = (float)(int)x;
+  return fbits(x < f ? f - 1.0f : f);
+}
 int g_fconv(int a) { float x = fx(a); return (int)x + (int)(unsigned)(x < 0 ? -x : x) * 3; }
 int g_dmix(int a, int b) {
   double x = (double)a / 7.0, y = (double)b * 0.25;
@@ -166,6 +175,8 @@ int g_dmix(int a, int b) {
 /* Accumulate modulo 2^64, including a carry from the low half. */
 i64 l_mac(int lo, int hi, int x, int y) { return ((u64)(u32)hi << 32 | (u32)lo) + (u64)((i64)x * y); }
 i64 l_umac(int lo, int hi, int x, int y) { return ((u64)(u32)hi << 32 | (u32)lo) + (u64)(u32)x * (u32)y; }
+i64 l_msub(int lo, int hi, int x, int y) { return ((u64)(u32)hi << 32 | (u32)lo) - (u64)((i64)x * y); }
+i64 l_umsub(int lo, int hi, int x, int y) { return ((u64)(u32)hi << 32 | (u32)lo) - (u64)(u32)x * (u32)y; }
 int f_q24(int x, int y) { return (int)(((i64)x * y + (1 << 23)) >> 24); }
 int f_q15(int x, int y) { return (int)(((i64)x * y + (1 << 14)) >> 15); }
 i64 l_mul(int a, int b, int c, int d) { return ((i64)a << 32 | (u32)b) * ((i64)c << 32 | (u32)d); }
@@ -357,3 +368,15 @@ long long l_dnn(long long a, int b) { return a / (long long)(unsigned)(b & 0x7ff
 long long l_dabs(long long a, int b) { int d = (b < 0 ? -b : b) / 4 + 3; return a / d + a % d; }
 long long l_dzx(long long a, unsigned b) { return a / (long long)b + (a % (long long)b); }
 int f_clr31(int a, int b) { return (a & 0x7fffffff) + (b & 0x7fffffff); }
+
+/* The fifth and sixth arguments live on the stack. Keep the high slot
+   beyond the SP-relative range and read both halves after the store. */
+static __attribute__((noinline)) u64 read_ends(volatile u64 *p) {
+  return p[0] ^ p[768];
+}
+i64 l_far_borrow(u32 a, u32 b, u32 c, u32 d, u32 lo, u32 hi) {
+  volatile u64 slots[769];
+  slots[0] = ((u64)d << 32) | c;
+  slots[768] = (((u64)b << 32) | a) - (((u64)hi << 32) | lo);
+  return (i64)read_ends(slots);
+}

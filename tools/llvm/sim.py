@@ -299,7 +299,10 @@ class CPU:
         self.rets = res.get("rets", self.rets) & M
 
     def call(self, address, args, limit=2_000_000):
-        self.R[:len(args)] = [a & M for a in args]
+        # Scalar argument words after r0-r3 start at the incoming SP (ABI §5.1).
+        self.R[:min(4, len(args))] = [a & M for a in args[:4]]
+        for i, word in enumerate(args[4:]):
+            self.mem.write(self.sp + 4 * i, struct.pack("<I", word & M))
         self.rets = RETURN
         self.pc = address
         start = self.steps

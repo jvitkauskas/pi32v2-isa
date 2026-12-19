@@ -12,7 +12,7 @@ multiply-accumulates do (docs/COMPILER.md).
 ALU = """sat16.s.rr sat16.u.rr fmin.rrr fmax.rrr
 add.rrr.l sub.rrr.l and.rrr or.rrr xor.rrr lsl.rrr lsr.rrr asr.rrr lsl.rri.l lsr.rri.l asr.rri.l mul.rrr
 div.u.rrr div.s.rrr add.s14.rri and.modimm.rri and.nmodimm.rri or.modimm.rri xor.modimm.rri sub.modimm.rri add.modimm.rri
-rsub.modimm.rri or.bit.rrr xor.bit.rrr and.bit.rrr and.invbit.rrr bic.rrr insert.rrii abs.rr mul.u.prr mul.s.prr madd.u.prr madd.s.prr mul.modimm.rri clz.rr cls.rr div.u.ppr div.s.ppr lsl.pair.r lsr.pair.r asr.pair.r lsl.pair.i lsr.pair.i asr.pair.i rev8.rr smax.rrr smin.rrr umax.rrr umin.rrr ror.rri ror.rrr uextra.rrii sextra.rrii""".split()
+rsub.modimm.rri or.bit.rrr xor.bit.rrr and.bit.rrr and.invbit.rrr bic.rrr insert.rrii abs.rr mul.u.prr mul.s.prr madd.u.prr madd.s.prr msub.u.prr msub.s.prr mul.modimm.rri clz.rr cls.rr div.u.ppr div.s.ppr lsl.pair.r lsr.pair.r asr.pair.r lsl.pair.i lsr.pair.i asr.pair.i rev8.rr smax.rrr smin.rrr umax.rrr umin.rrr ror.rri ror.rrr uextra.rrii sextra.rrii""".split()
 MOVES = "mov.rr mov.pair li.s16 li.u32 li.modimm add.r_sp_i.l".split()
 LOADS = """ld.w.l ld.bu.l ld.bs.l ld.hu.l ld.hs.l ld.w.sp.l ld.bu.sp.l ld.bs.sp.l ld.hu.sp.l ld.hs.sp.l
 ld.w.idx ld.w.idxs ld.hu.idx ld.hs.idx ld.hu.idxs ld.hs.idxs ld.bu.idx ld.bs.idx
@@ -29,6 +29,8 @@ BRANCHES += [f"bf{c}.rr{l}" for c in ("eq", "une", "uge", "lt", "ugt", "le", "ge
 BRANCHES += "beq.and.ri bne.and.ri beq.and.rr bne.and.rr beq.and.modimm.ri.l bne.and.modimm.ri.l".split()
 # float arithmetic and conversions in general registers: psr survives (hardware runs)
 FLOAT = "add.f.rrr sub.f.rrr mul.f.rrr div.f.rrr itof.rr utof.rr ftoi.trunc.rr ftou.trunc.rr".split()
+FLOAT += [f"{op}.{mode}.rr" for op in ("ftof", "ftoi", "ftou")
+          for mode in ("floor", "ceil", "even")] + ["ftof.trunc.rr"]
 
 
 # read-modify-write of a word in memory, and a constant stored: a load and a store; psr as the ALU forms
