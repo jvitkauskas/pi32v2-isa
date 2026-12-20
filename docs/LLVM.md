@@ -237,7 +237,7 @@ single currents; macro-string is still 6.2% slower, see below). What made the di
 - (23.1.5-4) for functions not optimized for size: the machine scheduler, top-down in a region that sets up a call's
   arguments (bottom-up kept a stack argument in a register that then had to be saved), and `li.modimm` constants
   made again instead of reloaded (a reload is 2 cycles, the constant 1);
-- (after `pi32v2-23.1.8-2`) the machine scheduler puts an independent instruction next to a short load or store before
+- (`pi32v2-23.1.8-3`) the machine scheduler puts an independent instruction next to a short load or store before
   registers are assigned, as registers used again often rule the pair out afterwards, and follows the waits below. On
   an FM-1, per sample: a float filter loop 75.7 -> 73.6 cycles (JieLi's compiler: 71.6), an interpolating wavetable
   loop 453.5 -> 433.2 (445.5), three other loops unchanged.
