@@ -236,7 +236,11 @@ single currents; macro-string is still 6.2% slower, see below). What made the di
 - selects whose two values commute (the inverse condition), so a loop's running maximum keeps its register;
 - (23.1.5-4) for functions not optimized for size: the machine scheduler, top-down in a region that sets up a call's
   arguments (bottom-up kept a stack argument in a register that then had to be saved), and `li.modimm` constants
-  made again instead of reloaded (a reload is 2 cycles, the constant 1).
+  made again instead of reloaded (a reload is 2 cycles, the constant 1);
+- (after `pi32v2-23.1.8-2`) the machine scheduler puts an independent instruction next to a short load or store before
+  registers are assigned, as registers used again often rule the pair out afterwards, and follows the waits below. On
+  an FM-1, per sample: a float filter loop 75.7 -> 73.6 cycles (JieLi's compiler: 71.6), an interpolating wavetable
+  loop 453.5 -> 433.2 (445.5), three other loops unchanged.
 
 Instruction costs measured in the chip's download mode (code and data in SRAM, the ROM's clock): ALU 1 cycle, load 2,
 store 1.5, float add and multiply 2 (not pipelined), `madd.f`/`msub.f` 4, float divide 4, integer
@@ -244,6 +248,37 @@ multiply 3, a taken branch 7.5 to 10, an untaken one 1, an `if (...) {` block ab
 long as the single ones: JieLi's compiler uses them for size, they are no faster. A simulator count of
 instructions (`tools/llvm/sim.py`) is not a measure of speed: it counted such a pair as one, and it does not see
 the clock, the flash and the cache.
+
+### Waits for a result
+
+An instruction that uses a result too early waits for it. Cycles lost when the use is the very next instruction, each
+1-cycle instruction between the two making it one less:
+
+| Result of | used as a value, or stored | used in an address (base or index) |
+| --- | --- | --- |
+| ALU operation, shift, move, constant | 0 | 2 |
+| load | 1 | 3 |
+| 32-bit integer multiply | 1 | 3 |
+| `smax`, `abs`, add with `(ssat)` | 1 | not measured |
+| float add and multiply, `itof`, `ftoi`, 64-bit products, divides | 0 | not measured |
+| the pointer stepped by `[r++=n]` | not measured | 0 |
+
+- The multiply itself takes 2 cycles: the 3 above is with its result used next.
+- The load of a pair has the same wait: after `A #` and `r4 = [r2+0]`, a use of `r4` waits 1 cycle, one of A's result
+  none.
+- A load right after a float multiply takes 1 cycle instead of 2, even when it is not its pair.
+- A loop that starts with a 32-bit instruction at an address that is not a multiple of 4 can take 1 cycle more per
+  pass. Loops whose first instructions take longer (a float operation, for one) did not change, and no other
+  alignment made a difference.
+
+For a loop written by hand: compute an address, or load a pointer, a few instructions before the access, or step it
+with `[r++=n]`; put something unrelated between a load and its use; and put an independent operation with `#` right
+before each 16-bit load or store.
+
+Measured on an FM-1 (AC791N) on 2026-12-20: each sequence in a loop of 200 or 256 passes, code and data in SRAM, timed
+with TIMER4 and scaled to the CPU clock by a run of 1-cycle adds. A wait is the difference between the loop with the
+use next and the one with unrelated moves in between. The compiler gives `smin`, `umax`, `umin` and `sat16` the same
+wait as `smax`; those four were not measured.
 
 macro-string's remaining difference is in plaits' `String::ProcessInternal`: each sample picks the random
 generator's state by the core it runs on (`stmlib::Random`, `plaits_core_sp`), an `extern` array whose size LLVM
