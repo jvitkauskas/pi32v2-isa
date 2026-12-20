@@ -13,7 +13,7 @@
 set -eu
 src=$(cd "$1" && pwd) build=$2 prefix=$3
 here=$(cd "$(dirname "$0")" && pwd)
-tools="llvm-ar;llvm-ranlib;llvm-nm;llvm-objdump;llvm-objcopy;llvm-readobj;llvm-readelf;llvm-size;llvm-strip;llvm-mc;llvm-addr2line;llvm-symbolizer;llvm-strings"
+tools="llvm-ar;llvm-ranlib;llvm-nm;llvm-objdump;llvm-objcopy;llvm-readobj;llvm-readelf;llvm-size;llvm-strip;llvm-mc;llvm-addr2line;llvm-symbolizer;llvm-strings;llvm-dwarfdump"
 launcher=""
 command -v ccache > /dev/null && launcher="-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
 linker=""
