@@ -14,7 +14,7 @@ Measured on 2026-12-21 with the backend after the `pi32v2-codegen-wins` and `pi3
 | Level | JieLi (bytes) | `23.1.8-3` | Now | Now against JieLi |
 | --- | ---: | ---: | ---: | ---: |
 | `-Os` | 816,124 | 750,402 | 743,574 | -8.9 % |
-| `-O2` | 1,133,914 | 1,140,586 | 1,084,922 | -4.3 % |
+| `-O2` | 1,133,914 | 1,140,586 | 1,106,306 | -2.4 % |
 
 The code is smaller but not made of fewer instructions: at `-Os` it has about 8 % more than JieLi's, more of them
 16 bits wide.
@@ -99,6 +99,10 @@ replace. Rare (9 places at `-Os`), but the ring buffer above is one of them.
   values.
 - **Setting `sp` through two registers** for frames over 12 KB: 8 bytes in one function, and unsafe in an interrupt
   function with arguments.
+- **Less unrolling at `-O2`.** The backend stops at five sixths of LLVM's limit. Two thirds makes the corpus another
+  1.9 % smaller, but three drum bus settings, a 303 waveform and two reverbs of LOOM-8 then take 1.7-2.9 % longer than
+  with `23.1.8-3` on an FM-1. At five sixths its 28 measured routines are fastest together: 2.0 % less time than with
+  `23.1.8-3`, against 1.4 % at two thirds.
 - **A lower inline limit at `-O2`.** A limit of 100 makes the corpus 11 % smaller, but its effect on speed is not
   measured. Worth a look with a whole firmware.
 
