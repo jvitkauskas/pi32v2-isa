@@ -96,6 +96,8 @@ class CPU:
     def effect(self, insn, raw, pc, size, R):
         """The model's result for one instruction at pc on registers R (not applied)."""
         op = check.operands(insn, raw)
+        if insn.id in ("mov.sr_r", "mov.sr_r.p") and op["s"] == 14:     # sp = r (hw/fm1-2026-10-24-v4)
+            return {"sp": R[op["r"]]}, op, None
         model = self.models.get(insn.id)
         if model is None:
             raise RuntimeError(f"{pc:#x}: {insn.id} has no model")
@@ -131,6 +133,8 @@ class CPU:
             regs[r] = v
         res = dict(b_res)
         res["regs"] = regs
+        if "sp" in a_res:
+            res["sp"] = a_res["sp"]
         res["flags"] = a_res.get("flags", b_res.get("flags"))
         return res, b_insn, b_op, b_tgt, self.pc + size + b_size
 
