@@ -1,6 +1,6 @@
-alone: 3840000 results on CPU0, 0 wrong, 1641 ms; 4096 copex 19201 ticks
+alone: 3840000 results on CPU0, 0 wrong, 1641 ms; 4096 copex 19202 ticks
 with a timer interrupt using it: 3840000 results on CPU0, 0 wrong, 1799 ms; 70581 interrupts, 0 results wrong in them
 4096 copex with CPU1 polling 19202 ticks
 with CPU1 using it: 3840000 results on CPU0, 0 wrong, 1672 ms; 3882240 results on CPU1, 0 wrong
 with both: 3840000 results on CPU0, 0 wrong, 1839 ms; CPU1 0 wrong in all; 72140 interrupts, 0 wrong
-4096 copex on both at once: CPU0 19201, CPU1 19202 ticks
+4096 copex on both at once: CPU0 19202, CPU1 19201 ticks

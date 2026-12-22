@@ -317,10 +317,11 @@ def check(table, sources=None):
                 fname = what["field"]
                 mask = what.get("mask")
                 vals = what["values"]
-                if fname not in i.fields or i.fields[fname].kind not in NUMERIC:
+                if not isinstance(fname, str) or fname not in i.fields or i.fields[fname].kind not in NUMERIC:
                     errors.append(f"{where}: hw {chip} field {fname!r} is not a numeric field")
                 if mask is not None and (not isinstance(mask, int) or isinstance(mask, bool) or mask <= 0):
                     errors.append(f"{where}: hw {chip} mask must be a positive integer")
+                    mask = None
                 if (not isinstance(vals, list) or not vals
                         or any(not isinstance(v, int) or isinstance(v, bool) for v in vals)):
                     errors.append(f"{where}: hw {chip} values must be a non-empty list of integers")

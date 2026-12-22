@@ -18,7 +18,7 @@ before every write and stay with the owner; no flash image, RAM dump or vendor f
 | [smk37-2026-12-10-fp-pairs](smk37-2026-12-10-fp-pairs/README.md) | 50 parallel twins run 3 skipped, the floating-point ones among them; partial writes are by halves; `madd.f`/`msub.f` take 4 cycles, as `mul.f` + `add.f` |
 | [fm1-2026-11-15-excprobe](fm1-2026-11-15-excprobe/README.md) | Misaligned accesses (always trap, 7 instructions late, move the aligned-down word), divide by zero and the FPU traps under EMU_CON, one `rep` runs at most 32 times, the PC-limit guard (one trip until DBG_CON bit 18), cycle costs, and words only fm1-emu decoded |
 | [xiaodu-2026-12-10-copex](xiaodu-2026-12-10-copex/README.md) | Xiaodu AC791N PCB: `copex.ppi` modes 0..31 (fixed-point Q-formats, IEEE-754 edge cases, modes 15/31 history dependence), `madd.mul2.prhrhi.{ssat,usat}` 32-bit clamping, `ld.w.npc.r` at 2 mod 4, `rep` count 0, nested blocks, non-load/store parallel `B`, and `push.rmask` vs. `(c)` timing |
-| [fm1-2026-12-23-copex](fm1-2026-12-23-copex/README.md) | `copex` compared with its formulas on 110 inputs a mode, the exponents for which the float modes are right, 18 cycles each, and that interrupts and both cores can use it at once ([docs/COPEX.md](../docs/COPEX.md)) |
+| [fm1-2026-12-23-copex](fm1-2026-12-23-copex/README.md) | `copex` compared with its formulas on 110 inputs a mode, the exponents for which the float modes are right, the time (18 cycles, 5 for the float additions and conversions), and that interrupts and both cores can use it at once ([docs/COPEX.md](../docs/COPEX.md)) |
 
 ## The chip as a system (test applications installed in the application area)
 

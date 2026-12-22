@@ -70,10 +70,41 @@ adds `-nolibc`; `-nostdlibinc` hides the package's headers.
   the `popcnt` instruction as a nop.
 - `#include <pi32v2_copex.h>` (`-mcpu=ac791n`): `copex_sinf`, `copex_expf`, `copex_logf`, `copex_atan2f` and others by
   the chip's CORDIC instruction, 7 to 25 times as fast as `math.h`'s and good to about 22 bits; the builtin
-  `__builtin_pi32v2_copex` gives all its modes ([COPEX.md](COPEX.md)).
+  `__builtin_pi32v2_copex` gives all its modes ([COPEX.md](COPEX.md)). Or keep `sinf` and use `-ffast-math`
+  ([below](#fast-math)).
 - Atomics: `__atomic_*`/`__sync_*` up to 32 bits; read-modify-write operations mask interrupts and take the
   shared core lock, and so do all operations on larger types.
 - The assembler takes JieLi's syntax ([ASSEMBLER.md](ASSEMBLER.md)); `pi32v2-objdump -d` prints it.
+
+## Fast math
+
+With `-mcpu=ac791n` and approximate functions allowed, `math.h`'s float functions are done by the chip's CORDIC
+instruction ([COPEX.md](COPEX.md)), without a change to the program:
+
+```sh
+pi32v2-clang -mcpu=ac791n -Os -ffast-math ...                          # and all else that fast math means
+pi32v2-clang -mcpu=ac791n -Os -fapprox-func -fno-math-errno ...        # this alone
+```
+
+| | Cycles | Exact | Error |
+| --- | --- | --- | --- |
+| `sinf`, `cosf` | 40, 36 | 322 | 1e-6; near a zero other than `sinf(0)`, 3e-7 absolute |
+| `tanf` | 43 | 410 | 3e-6 up to 1.5 |
+| `expf`, `exp2f`, `exp10f` | 36, 43, 55 | 170, 463, - | 3e-7 |
+| `logf`, `log2f`, `log10f` | 47, 57, 58 | 151, -, 222 | 8e-7 |
+| `powf` | 95 | 445 | 5e-7 (1 + \|y ln x\|) |
+| `tanhf` | 48 | 261 | 1e-6 |
+| `sqrtf` | 36 | 106 | 2e-7 |
+| `hypotf` | 45 | 234 | 2e-7 |
+| `atan2f` | 72 | 287 | 4e-7 |
+
+(On the FM-1, the call included; the error relative to the result, the largest of 5000 arguments.) Every argument works,
+infinities, NaNs and zeros too; a result too small for a normal number is 0. The error of `sinf`, `cosf` and `tanf` grows
+with the angle, by about as much as the angle itself is rounded: 5e-6 at 100. `asinf`, `sinhf` and the others, and all
+`double` functions, stay as they are.
+
+`-fno-builtin` and `-ffreestanding` turn this off (then `sinf` is a function like any other); call `pi32v2_copex.h`'s
+there. The functions are in `libclang_rt.builtins.a`, so they work with any C library.
 
 ## The C and C++ libraries
 

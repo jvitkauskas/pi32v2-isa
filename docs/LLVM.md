@@ -209,6 +209,10 @@ JieLi's assembler would choose for its line. Branches start short and grow by re
     two `float` functions.
   - `sqrtf` by `copex` with a correction: right for all 2^24 pairs of a mantissa and an odd or even exponent, and for
     zeros, infinities, NaNs and subnormals (2026-12-23).
+- `-ffast-math`'s functions (`__copex_sinf`, ...; `PI32V2FastMath.cpp` puts them in, compiler-rt's
+  `pi32v2/fastmath.c` has them): `tools/llvm/fastmathtest.c` on the FM-1 (2026-12-23), 1250 arguments for each of 14
+  functions and four times as many with other seeds: random bits, the usual range, and every special value (for two
+  operands every pair of them). Nothing wrong but `powf(FLT_MAX, 1)`, which is infinity.
 - `pi32v2_copex.h` on the FM-1 (2026-12-23), 300 or 600 arguments a function over the range that the header states:
 
   | Function | Cycles | `math.h`'s | Largest error |

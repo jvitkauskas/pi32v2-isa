@@ -25,7 +25,7 @@ result of both.
 - **Mode 4 gives 0, 0 for every y = 0**, mode 1 only for x = y = 0 (its other zero angles are 5 units, with 29).
 - **Only the low byte of the odd result is the scale** of modes 2, 5, 6, 8, 9 and 10.
 - **18 cycles** each (18.5 with the loop around four of them), dependent on each other or not, and 5 for the float
-  additions and conversions.
+  additions and conversions (11 to 14 and 27 to 30).
 - **Interrupts and cores** (`shared.txt`): 3,840,000 results (30 modes, 128 inputs) in each case, none wrong: alone, with
   70,581 timer interrupts whose handler uses `copex` too, with CPU1 doing the same work, and with both. 4096 `copex`
-  take 19,201 ticks alone and 19,201 and 19,202 on the two cores at once.
+  take 19,202 ticks alone, and 19,202 and 19,201 on the two cores at once.

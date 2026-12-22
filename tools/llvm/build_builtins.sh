@@ -16,6 +16,13 @@ print(' '.join(x for x in re.search(r'set\(GENERIC_SOURCES(.*?)\)', s, re.S).gro
 for f in $srcs; do
   "$bin/clang" --target=pi32v2 "$opt" -ffreestanding -fno-builtin -c "$src/$f" -o "$out/$(basename "$f" .c).o"
 done
+# the functions of -ffast-math (sinf, ... by the copex instruction), an object each
+fast=$src/pi32v2/fastmath.c
+if [ -f "$fast" ]; then
+  for f in $(sed -n 's/^#ifdef L_//p' "$fast"); do
+    "$bin/clang" --target=pi32v2 -mcpu=ac791n "$opt" -ffreestanding "-DL_$f" -c "$fast" -o "$out/fastmath-$f.o"
+  done
+fi
 rm -f "$out/libclang_rt.builtins-pi32v2.a"
 "$bin/llvm-ar" rcs "$out/libclang_rt.builtins-pi32v2.a" "$out"/*.o
 here=$(dirname "$0")

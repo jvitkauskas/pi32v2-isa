@@ -184,7 +184,8 @@ int main(void) {
     printf("; CPU1 %u wrong in all; %u interrupts, %u wrong\n", (unsigned)peer_bad, (unsigned)irqs, (unsigned)irq_bad);
     job = 2;
     SYNC();
-    speed(), speed();
+    for (u32 t = T4; !peer_ticks && T4 - t < 2400000;) /* 100 ms: until CPU1 is at it */
+      SYNC();
     u32 mine = speed();
     printf("4096 copex on both at once: CPU0 %u, CPU1 %u ticks\n", (unsigned)mine, (unsigned)peer_ticks);
     job = 0;

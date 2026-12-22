@@ -133,6 +133,8 @@ def main():
             if e is None:
                 continue
             err = abs(got - e)
+            if not math.isfinite(err) or i and mode & 15 in (11, 12, 13, 14) or mode & 15 in (13, 14):  # exact
+                err = 0 if got == e else math.inf
             if mode == 23:
                 err = min(err, err / max(abs(e), 1e-30))
             elif mode not in ABSOLUTE and not (i and 17 <= mode <= 21) and e:  # (the odd word: an angle, a sinh)

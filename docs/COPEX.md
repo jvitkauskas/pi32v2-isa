@@ -15,6 +15,11 @@ copex_sincosf(x, &s, &c);                   /* both with one copex */
 unsigned long long r = __builtin_pi32v2_copex(pair, COPEX_FIX_LOG);     /* any mode */
 ```
 
+Or let the compiler do it: with `-ffast-math`, or `-fapprox-func -fno-math-errno` for this alone, `sinf`, `cosf`, `tanf`,
+`expf`, `exp2f`, `exp10f`, `logf`, `log2f`, `log10f`, `powf`, `tanhf`, `sqrtf`, `hypotf` and `atan2f` themselves become
+`copex` functions of the toolchain's runtime ([TOOLCHAIN.md](TOOLCHAIN.md#fast-math)). Those take every argument; the
+header's are inline and about twice as fast, but only for the arguments that they name.
+
 The header says for which arguments each function is good, and how good. They are for signal processing: no NaN, no
 infinity, about 22 good bits. `sqrtf` of the toolchain's `libm.a` uses `copex` too and is exact.
 
@@ -73,15 +78,16 @@ logarithms to 4·10⁻⁷. The conversions are exact.
 - Infinities, NaNs and subnormals are taken as ordinary numbers of their bit patterns; −0 is one too (√(−0) gives
   1.3·10⁻¹⁹), +0 is 0.
 - A result past either end of the range of a float wraps to the other: a product too small to represent is huge.
-- **Modes 11, 12, 17, 18, 20 and 21 are wrong when the exponents of x and y differ by 32 or more.** The smaller number
+- **Modes 11, 12, 17, 18, 20, 21, 27 and 28 are wrong when the exponents of x and y differ by 32 or more.** The smaller number
   is shifted by the difference modulo 32: 2³² + 1 gives about 2³³. `add.f` and `sub.f` of the FPU do not have this, and are faster.
 - `ln` of a float below 2^−65 or from 2^63 up is off by 128 ln 2, with the wrong sign. ln(+0) is −infinity.
 
 ## Time, cores and interrupts
 
-- 18 cycles for every mode, 5 for 11 to 14 (27 to 30 were not timed); no less when the next instruction does not need
-  the result. So the unit is of no use for a sum or a product, and mode 26 is not a faster division.
-- There is no state to save: with a timer interrupt using `copex` in its handler at 40 kHz, 3.8 million results
-  outside it were right, and so were the handler's.
+- 18 cycles for every mode but 11 to 14 and 27 to 30, which take 5; no less when the next instruction does not need the
+  result. So the unit is of no use for a sum or a product, and mode 26 is not a faster division.
+- The defined modes keep no state that an interrupt handler would have to save: with a timer interrupt using `copex` in
+  its handler at 40 kHz, 3.8 million results outside it were right, and so were the handler's. (15 and 31 were not in
+  that test: their results do depend on what ran before.)
 - Each core has its own unit: both cores ran `copex` at the same time at full speed, every result right.
 - `copex.ppi.p`, the form for a parallel pair, was not run.
