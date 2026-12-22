@@ -22,12 +22,12 @@ def block(condition, **kw):
 
 def rep_model(count_of, body_of):
     def model(R, f, o, st):
-        n = count_of(R, o) * (body_of(o) // 2)
+        count = count_of(R, o)
+        iterations = (count & 31) + 1 if "r" in o and count >= 32 else count
+        n = iterations * (body_of(o) // 2)
         regs = {7: (R[7] + n) & MASK}
-        if "r" in o and "b" in o:                 # rep.i has no count register
-            pass
-        elif "r" in o:
-            regs[o["r"]] = 0                      # rep counts its register down to 0
+        if "r" in o:
+            regs[o["r"]] = count - iterations
         # the last `r7 += 1` sets the flags (r7 starts below 0x100: no N, Z, C or V); none if the body never ran
         return {"regs": regs, "flags": 0 if n else f}
     return model

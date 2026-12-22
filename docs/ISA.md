@@ -34,7 +34,7 @@ prints, which its assembler also accepts as `sr<n>` [oracle]:
 | `sr3` | `rets` | return address from a subroutine call | what was written to it, cut to bits 26..1: bit 0 and bits 31..27 read back as 0 |
 | `sr4` | (none) | not yet known; printed `sr4` | 0 |
 | `sr5` | `psr` | processor status | the flags N Z C V in bits 3..0, the rest 0; pushing it (not reading it) clears the flags |
-| `sr6` | `cnum` | not yet known (core number?) | 0 |
+| `sr6` | `cnum` | core number: 0 on CPU0, 1 on [CPU1](CPU1.md) [fm1-edges] | 0 |
 | `sr7` | `uspn` | not yet known [oracle] | 0 |
 | `sr8` | `sspn` | not yet known [oracle] | 0 |
 | `sr9` | `icfgn` | not yet known [oracle] | 0 |
@@ -55,6 +55,9 @@ read 0 whenever tried, and what they do is not known. Unlike
 pi32, `sp` is its own register and `r15` is a general register [kagaimiq-jielie]. Special registers are read
 and written with `mov.r_sr` and `mov.sr_r`, loaded with `li.sr_u32`, and pushed and popped with `push.srl`,
 `pop.srl` (`sr0`..`sr5`) and `push.srmask` (any). A push stores the lowest-numbered register at the lowest address.
+For masks `{r1-r0}` and `{rets,r1-r0}`, both plain and `.c` pushes preserve the live flags.
+For `{psr,rets}`, both save the old PSR and clear the live flags. The `.c` modifier does not
+change the stack adjustment for these masks [fm1-edges].
 
 In [run 4](../hw/fm1-2026-10-24-v4/README.md), writes to `usp`, `ssp` and `sp` retained the aligned RAM
 pointers tested. Both the general-register and immediate special-register writes to `pc` fell through,
@@ -62,15 +65,14 @@ whereas popping `pc` transferred control and advanced `sp`. The dedicated `uspn`
 normal `usp`/`ssp` banks in the ROM context, although their generic special-register interfaces continued
 to read zero. Other modes and hidden bank state remain untested [hardware].
 
-Some loads address memory relative to `npc` (`r1 = [npc + r2]`, `ld.w.npc`) [oracle]. On the FM-1 `npc` is the
-address of the instruction plus 4, rounded up to a word boundary: an instruction on a word boundary reads the
-word 4 bytes after its own address (for the 6-byte `ld.w.npc` that starts inside the instruction), and the 6-byte `ld.w.npc` at 2 mod 4
-read from its address plus 6; the sum with the offset must be word-aligned, or the chip resets
-[hardware, hw/fm1-2026-10-24-v2, `followup5-m-npc.jsonl`]. For the 4-byte `ld.w.npc.r` at 2 mod 4 the base is
-untested (address + 6 or + 2).
+For FM-1 word loads relative to `npc`, round the address immediately after the instruction **down**
+to a word boundary, then add the offset. Both forms use PC + 4 at word-aligned instruction addresses.
+At PC ≡ 2 (mod 4), the four-byte `ld.w.npc.r` uses PC + 2 and the six-byte `ld.w.npc` uses PC + 6.
+The effective address must be word-aligned to avoid an alignment exception [hardware, `followup5-m-npc.jsonl`, fm1-edges].
 
-There is also a condition flag, `cc`, set directly by `cc = 0` / `cc = 1` [kagaimiq-jielie]. **Pending:**
-which instructions set and test it.
+`cc` is the carry flag (PSR bit 1). `cc = 0` clears it and `cc = 1` sets it without changing
+N, Z or V. `ifcs` branches when set and `ifcc` when clear [fm1-edges]. See [COMPILER.md](COMPILER.md)
+for arithmetic flag effects.
 
 ## 3. Assembly syntax
 
@@ -182,17 +184,55 @@ Known so far [oracle, compiler; evidence in [COMPILER.md](COMPILER.md)]:
 
 - `rep` repeats the block after it: `rep r1 {` takes the count from a register, `rep 3 {` from a number
   (1..32); the body is 2..32 bytes (1..16 words).
+  For register count `c < 32`, the body runs `c` times and leaves zero; zero skips it.
+  For `c >= 32`, one `rep` runs `(c & 31) + 1` times and leaves `c` minus that many
+  iterations. For example, 32 runs once and leaves 31
+  [hardware, [groups 4–5](../hw/fm1-2026-11-15-excprobe/README.md), fm1-edges].
 - The closing `}` of a block takes no bytes; a `rep` body's length is in the `rep` word, an `if` block's
   shape in the opener's second word (above).
 - Shift amounts run 1..32 (1..64 for pairs); a zero amount field means 32 (64).
 - The vector compares `all`/`any`/`cmp(...) (v)` in F000..F7FF print without the `#` other twins carry.
 - `.pin` post-increment steps by the access size only (±4, ±2, ±1), the sign picked by one bit.
 
-**Pending:** which `psr` bits are sign, overflow and zero, and which instructions write the flags; `rep`
-hardware loops (`rep` takes a count register and covers the following
-instruction words [kagaimiq-jielie]), if/then/else blocks [virtualabs-ghidra], flags, delay slots if any.
+Nested openers need not compose as structured loops or conditions. For the following FM-1
+forms, let `X`, `Y`, `Z` be consecutive two-byte increments of distinct registers.
+`if₂(a)` controls two instructions when `a == 0`; `if₁(b)` controls one when `b == 0`.
+`rep(count, bytes)` gives the immediate count and body length [fm1-edges].
+
+| Instruction sequence | Execution counts for X, Y, Z |
+|---|---|
+| `if₂(a) if₁(b) X Y Z` | `(1,1,1)` for a=0, `(0,1,1)` for a=1, independent of b |
+| `if₂(a) rep(3,2) X Y Z` | `(3,1,1)` for a=0, `(2,1,1)` for a=1 |
+| `rep(2,6) if₁(b) X Y Z` | `(2,1,1)` for b=0, `(0,1,1)` for b=1 |
+| `rep(2,6) rep(3,2) X Y Z` | `(4,2,1)` |
+
+These counts apply to the indicated layouts and Boolean inputs only.
+
+An ALU instruction in the second slot need not produce its sequential result. For
+`r0 = r0 + r0 #` followed by the two-byte `r1 = r1 + 1`, initial `(r0,r1) = (11,0)`
+becomes `(22,0)` without a trap, versus `(22,1)` with the plain add [fm1-edges].
+
+`copex.ppi` mode 15 is history-dependent even when the previous operation is also mode 15.
+With `r5_r4 = 0x08000000_10000000`, initial `r1_r0 = 0x12569ADE_13579BDF` and PSR 15,
+successive results in `r1_r0` can alternate between `0x06A0121A_0D402412` and
+`0x06A011EC_0D4023FE`. This is not a universal two-state rule [fm1-edges].
+
+**Pending:** delay slots, if any.
 
 ## 7. Interrupts, exceptions and modes
+
+On AC791N with application exception handling, these forms raise vector 1 with `EMU_MSG = 2`
+(illegal instruction) [fm1-edges]:
+
+- Signed and unsigned `mul`, `madd` and `msub` in the `mem2.hh.i` family with zero strides.
+- Register and pair forms of vector `all`, `any` and `cmp` with unnamed conditions 4 and 14.
+- Unnamed long integer branches with conditions 4 and 14 (register, immediate and modified
+  immediate), and floating register branches with conditions 4–7 and 14.
+
+The saved `reti` can point beyond the offending instruction: offsets of 18 and 20 bytes from
+the start occurred for four- and six-byte forms respectively. These are not fixed instruction
+lengths or guaranteed exception latencies. A misaligned word load instead raises `EMU_MSG = 1`
+and can already have returned the aligned-down word [fm1-edges, [alignment](../hw/fm1-2026-11-15-excprobe/README.md)].
 
 In the ROM download context, `cli` clears `icfg` bit 9 and `sti` sets it. `cli.r` also returns the previous
 `icfg` in its operand register; `sti.r` takes bit 9 from the operand without replacing the other observed
@@ -200,13 +240,23 @@ bits. Flags stay unchanged. These are the tested state changes; interrupt delive
 [hardware, hw/fm1-2026-10-24-v4].
 
 RAM-target probes select `reti` for `rti`/`rtns`, `retx` for `rtx`/`rthw`, `rete` for `rte`, and `rets` for
-`rtss`, without visible changes to flags, current `sp` or `icfg` in this context. `callns.r` is unresolved:
-the operand and flags affect its behavior; see the entry's notes and run 4. `gotoss.xl` saved the next PC
-in `rets` and used an offset relative to that PC. Mode switching remains **pending** [hardware].
+`rtss`, without visible changes to flags, current `sp` or `icfg` in this context.
+For `callns rX`, the low two bits of X select `rets`, `reti`, `retx` or `rete`, respectively,
+for values 0 through 3. The target is not the contents of the named GPR
+[[run 5](../hw/fm1-2026-10-24-v5/README.md), fm1-edges]. `gotoss.xl` saves the next PC
+in `rets` and uses an offset relative to that PC. Generic reads of `sr4` and `sr7`..`sr10`
+remain zero across the tested application transfers. This does not establish a mode switch [fm1-edges].
 
 Other context known so far: separate return registers for interrupts, exceptions and emulation (`reti`,
 `retx`, `rete`), and user and supervisor stack pointers (`usp`, `ssp`) [kagaimiq-jielie]. Firmware switches
 `sp` between them and saves `psr`, `rets` and `reti` on entry to a handler [sources-in-use].
+
+### Shared lock
+
+Treat `lockset` as nonrecursive on the FM-1. CPU1 can stall on a second `lockset` even when
+it acquired the lock itself. `lockclr` does not require the acquiring core: CPU0 can release
+CPU1's lock, and CPU1 can release CPU0's. Software must enforce ownership. This exclusion
+behavior does not specify fairness or memory ordering [fm1-edges].
 
 ## 8. CPU variants and features
 

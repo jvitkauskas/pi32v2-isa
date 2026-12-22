@@ -2475,10 +2475,10 @@ body = "n"
 encoding = ["00000011nnnnrrrr"]
 fields = { r = "gpr", n = { kind = "uimm", letters = "n", scale = 2, add = 2 } }
 group = "control"
-summary = "Hardware loop: run the next N bytes (2..32) as many times as the register says; the register counts down to 0."
+summary = "Repeat the next N bytes (2..32) up to 32 times. Zero skips the body; counts below 32 run to zero. Larger counts run (count & 31) + 1 times and are decremented by that amount."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "objdump prints the body after this line, indented, then a line with }. JieLi's assembler takes `rep r1 {` + body + `}` and works out N (the body's length in bytes, 2..32) itself; objdump drops the ` {` when the rep word is the last word of an enclosing rep body. [hardware] The body runs as many times as the count register says (1..7 tried), and the register is 0 afterwards; the flags are those the body leaves (hw/fm1-2026-10-24-v3). A count of 0 was not tried."
+notes = "objdump prints the body after this line, indented, then a line with }. JieLi's assembler takes `rep r1 {` + body + `}` and works out N (the body's length in bytes, 2..32) itself; objdump drops the ` {` when the rep word is the last word of an enclosing rep body. The flags are those the body leaves (hw/fm1-2026-10-24-v3). Count 64 executes once and leaves 63 [hardware, hw/fm1-2026-11-15-excprobe groups 4–5, fm1-edges]."
 
 [[insn.example]]
 bytes = "00 03"
@@ -8745,10 +8745,10 @@ syntax = "{r} = [npc + {s}]"
 encoding = ["1110100001100000", "rrrrssss00000000"]
 fields = { r = "gpr", s = "gpr" }
 group = "memory"
-summary = "Load a word from npc plus a register; npc is the address of the instruction plus 4, rounded up to a word boundary (as for ld.w.npc), and the sum must be word-aligned."
+summary = "Load a word from npc plus a register; npc is the instruction address plus 4 rounded down to a word boundary. The sum must be word-aligned."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). hw/fm1-2026-10-24-v2: 12 cases, all inside the batch's code: the word at (address of the instruction + 4) + the register (registers -8..16, multiples of 4), so [npc + 0] is the goto that follows this 4-byte instruction. The flags N Z C V are left alone. Only stubs on a word boundary were run for this 4-byte form; the 2 mod 4 probe was of ld.w.npc, so whether npc is pc + 6 or pc + 2 here (round up pc + 4, or the end rounded down) is open. Before: npc was unknown."
+notes = "N Z C V unchanged (hw/fm1-2026-10-24-v2). At PC 0x01C200B6 with offset 16 the address is 0x01C200C8, not 0x01C200CC [fm1-edges]."
 
 [[insn.example]]
 bytes = "60 e8 00 00"
@@ -26113,7 +26113,7 @@ absent_on = ["r1", "r5"]
 summary = "Multiply half n and half m of rs (unsigned halves and an unsigned constant (0..511)) by the same constant: the product of half n is the odd (high) register of pair rd, that of half m the even one; each product is added to its register, clamped to 32 bits."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). Hardware (hw/fm1-2026-10-24): all 12 cases match; psr unchanged. Clamping was not reached in the first 12 cases, nor in the follow-up (hw/fm1-2026-10-24/followup-r.jsonl; the operand signs it used did not overflow), so its 32-bit clamping is still untested. Was: meaning unknown beyond the syntax."
+notes = "PSR unchanged in hw/fm1-2026-10-24. Either lane can saturate at 0xFFFFFFFF while the other retains its in-range sum [fm1-edges]."
 
 [[insn.example]]
 bytes = "c0 e5 08 00"
@@ -26254,7 +26254,7 @@ absent_on = ["r1", "r5"]
 summary = "Multiply half n and half m of rs (signed halves and a signed constant (-256..255)) by the same constant: the product of half n is the odd (high) register of pair rd, that of half m the even one; each product is added to its register, clamped to 32 bits."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). Hardware (hw/fm1-2026-10-24): all 12 cases match; psr unchanged. The accumulators are signed under ssat. Clamping was not reached in the first 12 cases, nor in the follow-up (hw/fm1-2026-10-24/followup-r.jsonl; the operand signs it used did not overflow), so its 32-bit clamping is still untested. Was: meaning unknown beyond the syntax."
+notes = "PSR unchanged in hw/fm1-2026-10-24. The accumulators are signed. The two lanes can clamp simultaneously at opposite limits (0x7FFFFFFF and 0x80000000) in either order [fm1-edges]."
 
 [[insn.example]]
 bytes = "c1 e5 08 00"

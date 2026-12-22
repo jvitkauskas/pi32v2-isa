@@ -66,10 +66,11 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
 - Control effects still open: `callns.r` selects rets/reti/retx/rete by the encoded field low two bits
   in controlled [run-5](../hw/fm1-2026-10-24-v5/README.md) probes of all sixteen fields, with flags 0 and 15;
   its mode effects, mode changes of the return variants and
-  `gotoss.xl`, icfg bits other than bits 8/9, event delivery/consumption, recursive/non-owner lock behavior and barrier ordering.
+  `gotoss.xl`, icfg bits other than bits 8/9, event delivery/consumption and barrier ordering.
   [Run app4](../hw/fm1-2026-10-24-app4/README.md) demonstrates shared lock exclusion: CPU1 waits
   until CPU0 releases, and two locked concurrent counter runs retain all 2000 increments; the unlocked
-  control retains 1455. Implicit ordering, fairness and every ownership edge are not established.
+  control retains 1455. [ISA §7](ISA.md#shared-lock) covers non-owner release and repeated acquisition.
+  Implicit ordering and fairness remain open.
   Its 1000-iteration message-passing/store-buffering probes see no stale payload/both-zero result with
   or without the optional test fences; their common protocol synchronizes, so csync guarantees remain open.
   The rete-only pops and a multi-register `pop.srmask` sequence initially hung, then completed on a
@@ -103,7 +104,7 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   power and interrupt configurations remain untested. Peer SEVL/SEVG does not wake CPU0 IDLE early
   before its TIMER5 handler; CPU0 SEVL/SEVG leaves CPU1 sampled at IDLE with no ACK at icfg 0/0x300,
   as in the controls. These identify tested non-wake contexts, not a universal event-routing rule.
-- Not tried: `rep` with a count of 0, a block or pair whose B is not a 16-bit load or store, nested blocks.
+- [ISA §6](ISA.md) covers four nested layouts and an ALU/ALU pair; general nesting and slot-B rules remain open.
 - `copex.ppi`: run 5 reproduces different mode-15 outputs after restoring all GPR inputs and flags,
   including the old destination, and inserting waits. Unobserved state/history remains unresolved
   ([run 5](../hw/fm1-2026-10-24-v5/README.md), earlier [report](../hw/report-q.md)). Application
@@ -118,12 +119,11 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   misaligned word loads, the tested canonical unnamed integer/floating branches, and the four non-round-tripping floating
   branch conditions (`!=`, `u==`, `uno`, `ord`). Run 4 also observed resets in both `btbclr` cases,
   `syscall`, `idle`, one of two `sevg` cases and the r7/r15 `callns` cases with flags 15. These are
-  observations in the ROM runner, not proof of intrinsic traps. The `mem2.hh.rh` forms run as 16 x 32
+  observations in the ROM runner. [ISA §7](ISA.md) identifies application exception causes for
+  specific encodings; other selector values and contexts remain open. The `mem2.hh.rh` forms run as 16 x 32
   multiplies. The seven unnamed block forms ran like AND-zero blocks in the tested operand grid.
 - The `.c` pushes store exactly what the plain pushes do; what `c` changes is unknown. `reti` and `usp` read
   values that stay fixed within a batch and differ between batches (ROM state, untested).
-- A few edges no case reached: the 32-bit clamp of `madd.mul2.prhrhi.{ssat,usat}`; `ld.w.npc.r` with the
-  instruction at 2 mod 4.
 
 ## ABI and object files
 
