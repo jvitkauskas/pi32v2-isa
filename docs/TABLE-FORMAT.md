@@ -159,9 +159,11 @@ AC791N, from the runs under `hw/`); values are
 | `unpredictable` | its result does not follow from its operands (state, or an unknown rule) |
 | `as:<id>` | it does exactly what entry `<id>` does (typically a form one encoding bit away; the notes say which mode) |
 
-The evidence is in the entry's notes and needs the source `hardware`. Forms that work but surprise (flags,
-saturation, NaN results) are not `hw`; their notes describe them. The assembler warns about `hw` forms with
-`--chip ac791n` (and refuses them with `--chip-errors`); objdump notes them with `--chip=ac791n`.
+The evidence is in the entry's notes and needs the source `hardware`. When only certain values of a numeric
+field misbehave, the value may be an inline table `{ kind = "unpredictable", field = "n", mask = 31, values = [15, 31] }`
+(`mask` is optional; when given, `(raw_value & mask)` is matched against `values`). Forms that work but surprise
+(flags, saturation, NaN results) are not `hw`; their notes describe them. The assembler warns about `hw` forms
+with `--chip ac791n` (and refuses them with `--chip-errors`); objdump notes them with `--chip=ac791n`.
 
 ## Status
 

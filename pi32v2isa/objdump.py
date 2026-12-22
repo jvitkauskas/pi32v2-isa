@@ -508,7 +508,7 @@ class Disassembler:
                 v = int(re.search(r"= (-?\d+)", text).group(1))
                 ann = self.syms.annotation(v & ~1, s.index)
             chip = self.opts.get("chip")
-            note = chip and tablemod.hw_note(insn, chip)
+            note = chip and tablemod.hw_note(insn, chip, values)
             if note:
                 text += f"\t; {chip}: {note}"
             w(f"{addr:8x}:    {self.hexb(data[index:index + n]):<{HEX_BYTES}}{pad}{text}")

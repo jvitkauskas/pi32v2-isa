@@ -473,15 +473,30 @@ def asm_test(tab):
 
 def hw_inc(records):
     """The forms a chip's hardware does not run as their syntax says (the table's `hw` key): a section per chip of
-    {instruction, "<table id> <what it does>"} rows, for the assembler's warnings."""
+    {instruction, "<table id> <what it does>"[, opno, mask, match_bits]} rows, for the assembler's warnings.
+    Unfiltered rows omit the trailing fields (defaulting to opno = -1); filtered rows match (operand[opno] & mask)
+    against match_bits."""
     out = [f"// {HEADER}\n"]
     for chip in sorted(table.CHIPS):
         macro = f"PI32V2_GEN_HW_{chip.upper()}"
         out.append(f"#ifdef {macro}\n#undef {macro}\n")
-        for name, (insn, _, _) in records.items():
-            note = table.hw_note(insn, chip)
-            if note:
-                out.append(f"  {{PI32V2::{name}, {json.dumps(f'{insn.id} {note}')}}},\n")
+        for name, (insn, _, ops_f) in records.items():
+            spec = table.hw_spec(insn, chip)
+            if not spec:
+                continue
+            note, fname, mask, cond_values = spec
+            what = json.dumps(f"{insn.id} {note}")
+            if fname is None:
+                out.append(f"  {{PI32V2::{name}, {what}}},\n")
+            else:
+                opno = ops_f.index(fname)
+                mask_u64 = (1 << 64) - 1 if mask is None else mask
+                if any(v < 0 or v >= 64 for v in cond_values):
+                    raise SystemExit(f"{insn.id}: hw {chip} values {cond_values} exceed 0..63 bitmask")
+                bits_u64 = 0
+                for v in cond_values:
+                    bits_u64 |= 1 << v
+                out.append(f"  {{PI32V2::{name}, {what}, {opno}, {mask_u64}ULL, 0x{bits_u64:x}ULL}},\n")
         out.append(f"#endif // {macro}\n")
     return "".join(out)
 
