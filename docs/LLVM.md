@@ -22,6 +22,8 @@ and how it is checked.
 | `clang`: target info (type sizes, `__PI32V2__`), ABI (aggregates by pointer, sret), driver (`-mcpu`, links with `ld.lld`) | done |
 | `clang`: JieLi's `__builtin_pi32v2_*` (the bit operations as generic IR, the others as the instruction) | done |
 | Runtime: compiler-rt's builtins (soft float, 64-bit multiply/divide), `tools/llvm/build_builtins.sh` | done: all 120 generic sources |
+| C library (picolibc) and C++ library (libc++, without exceptions and threads), built by the fork's `.github/pi32v2/libraries.py` ([TOOLCHAIN.md](TOOLCHAIN.md#the-c-and-c-libraries)) | done: on the FM-1, their own tests below |
+| C++ exceptions: the tables and landing pads as JieLi's compiler has them; no unwinder (libunwind has no pi32v2 port) | compiler only |
 | Linker (`ld.lld`), relocations as JieLi's `ld` ([LINKER.md](LINKER.md) section 3) | done: the corpus below |
 | Interrupt handlers (`__attribute__((interrupt))`: `psr`, `reti` and the registers used saved, `rti`) | done: on the FM-1 |
 | Atomics: loads, stores, fences inline; read-modify-write as `__sync_*` calls (`tools/llvm/runtime`: interrupts masked, the core lock held); larger and unaligned types as `__atomic_*` calls, the same way | done |

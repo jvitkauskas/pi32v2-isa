@@ -1,7 +1,8 @@
 # Using the LLVM toolchain
 
 The pi32v2 toolchain is the LLVM fork ([LLVM.md](LLVM.md)) built as one package: `clang`, `ld.lld` and LLVM's
-binary tools for the PI32V2 target only, statically linked, with compiler-rt's builtins and this repo's runtime.
+binary tools for the PI32V2 target only, statically linked, with compiler-rt's builtins, this repo's runtime, a C library (picolibc) and
+a C++ library (libc++).
 Nothing of JieLi's is needed to build firmware with it.
 
 ## Downloading it
@@ -28,7 +29,7 @@ git clone --branch pi32v2 https://github.com/jvitkauskas/pi32v2-llvm.git LLVM
 tools/llvm/package.sh LLVM BUILD /opt/pi32v2-llvm       # about an hour on 8 cores; PREFIX.tar.xz next to PREFIX
 ```
 
-It needs CMake, Ninja, a C++ compiler and Python 3; ccache and `ld.lld` are used when present. The tarball unpacks
+It needs CMake, Ninja, Meson, a C++ compiler and Python 3.12, and downloads picolibc; ccache and `ld.lld` are used when present. The tarball unpacks
 anywhere: the tools find their headers and libraries relative to themselves. `PREFIX/VERSION` names the commits
 it was built from.
 
@@ -39,9 +40,10 @@ it was built from.
 | `bin/llvm-objdump`, `bin/pi32v2-objdump`, `llvm-readelf`, `llvm-nm`, `llvm-size`, `llvm-objcopy`, `llvm-ar`, `llvm-mc`, ... | binary tools |
 | `lib/clang/23/lib/pi32v2/libclang_rt.builtins.a` | compiler-rt's builtins (soft float, 64-bit divide, ...) and the `__sync_*` atomics; the driver links it |
 | `lib/clang/23/include` | clang's own headers (`stdint.h`, `stdarg.h`, ...) |
+| `lib/clang-runtimes/pi32v2/include`, `include/c++/v1` | the C and C++ libraries' headers |
+| `lib/clang-runtimes/pi32v2/lib`, `lib/fpu` | `libc.a`, `libm.a` and `libc++.a` (with libc++abi in it) without and with floating-point instructions; `-mcpu` chooses |
 
-There is no C library yet: firmware brings its own start-up code and linker script, and links with
-`-nostartfiles -nolibc`.
+Firmware brings its own start-up code and linker script (`-nostartfiles`).
 
 ## As JieLi's toolchain
 
@@ -53,8 +55,11 @@ so that the AC79 SDK's Makefiles build with it ([DROPIN.md](DROPIN.md)).
 ```sh
 pi32v2-clang -mcpu=ac791n -Os -ffreestanding -c main.c -o main.o
 pi32v2-clang -mcpu=ac791n -c crt0.S -o crt0.o                      # assembly goes through the preprocessor
-pi32v2-clang -mcpu=ac791n -nostartfiles -nolibc -T app.ld crt0.o main.o -o app.elf
+pi32v2-clang -mcpu=ac791n -nostartfiles -T app.ld crt0.o main.o -o app.elf
 ```
+
+Firmware with a C library of its own (the AC79 SDK's newlib, say) puts that library's headers first with `-I` and
+adds `-nolibc`; `-nostdlibinc` hides the package's headers.
 
 - `-mcpu`: `generic` (no floating point unit), `r3` (JieLi's name for the AC79 core: the single-precision FPU)
   or `ac791n` (the FM-1's chip: as `r3`). Without it the compiler uses no float instructions, as JieLi's does.
@@ -64,17 +69,67 @@ pi32v2-clang -mcpu=ac791n -nostartfiles -nolibc -T app.ld crt0.o main.o -o app.e
   ([COMPILER.md](COMPILER.md) section 3). `__builtin_pi32v2_popcount` is computed in software: the AC791N runs
   the `popcnt` instruction as a nop.
 - Atomics: `__atomic_*`/`__sync_*` up to 32 bits; read-modify-write operations mask interrupts and take the
-  shared core lock.
+  shared core lock, and so do all operations on larger types.
 - The assembler takes JieLi's syntax ([ASSEMBLER.md](ASSEMBLER.md)); `pi32v2-objdump -d` prints it.
+
+## The C and C++ libraries
+
+```sh
+pi32v2-clang++ -mcpu=ac791n -Os -std=c++23 -fno-exceptions -ffunction-sections -fdata-sections -c main.cpp -o main.o
+pi32v2-clang++ -mcpu=ac791n -nostartfiles -Wl,--gc-sections -T app.ld crt0.o main.o -o app.elf
+```
+
+[picolibc](https://github.com/picolibc/picolibc) is the C library, and LLVM's own libc++ the C++ one, up to C++23.
+`examples/fm1-blink/morse.cpp` is a small application that uses them.
+
+What the firmware provides, when something it uses needs it:
+
+| For | Define |
+| --- | --- |
+| C++ objects outside functions, `__attribute__((constructor))` | `__init_array_start` and `__init_array_end` around `.init_array` in the linker script, and a start-up that calls each function in it (or picolibc's `__libc_init_array()`), after `.data` and `.bss` are set up: `examples/fm1-blink/fm1.ld` and `crt0.S` |
+| `malloc`, `new`, containers | `__heap_start` and `__heap_end` in the linker script, or an `sbrk` |
+| `abort`, `exit`, `assert`, and so most of libc++ | `_exit(int)` |
+| `printf`, `std::cout`, `std::print` | `FILE *const stdout` (and `stdin`, `stderr`), made with picolibc's `FDEV_SETUP_STREAM` from a function that writes a character |
+| `malloc` and `printf` from several tasks or both cores | the `__retarget_lock_*` functions of `sys/lock.h`; the defaults do nothing |
+
+What is not there:
+
+- **Exceptions.** Compile with `-fno-exceptions`: without it C++ code does not link (`__gxx_personality_v0`). Where
+  the library would throw it calls `abort()`, silently; define `std::__libcpp_verbose_abort` to get the message.
+- **Threads.** No `<thread>` or `std::mutex`, `thread_local` does not link, and libc++ takes the program to be
+  single-threaded: the reference count of a `std::shared_ptr` is not atomic, and neither is the construction of a
+  `static` in a function. Do not share these between tasks, interrupts or cores. `std::atomic` is safe there: up to
+  32 bits it is a short call, and larger types are copied with interrupts masked.
+- **Files** (`<fstream>`, `<filesystem>`), `std::random_device`, `std::chrono::steady_clock`, time zones.
+
+Differences from a PC: `std::max_align_t`, and so what `malloc` returns, is aligned to 4 bytes ([ABI.md](ABI.md));
+`isblank('\t')` is false through a C++ locale and in `std::regex`; `printf("%.17g")` prints the shortest digits that
+read back as the same number.
+
+What common things cost, linked with `--gc-sections` at `-Os` for `ac791n`, everything they need included:
+
+| | Bytes |
+| --- | --- |
+| `std::vector<int>`, with `malloc` | 1660 |
+| `std::map<int, std::string>` | 2310 |
+| `std::function` and `std::shared_ptr` | 4440 |
+| `printf`, with floating point | 6330 |
+| `printf` linked with `-Wl,--defsym=vfprintf=__i_vfprintf` (integers only, no `long long`) | 1290 |
+| `std::cout` | 91000 |
+| `std::regex` | 110000 |
+| `std::to_chars` of a `double` | 123000 |
+| `std::format`, `std::print` | 252000 |
+
+`-fno-c++-static-destructors` leaves out the destructors of global objects, which firmware never runs.
 
 ## An FM-1 application
 
 `examples/fm1-blink` is a complete one: start-up code, a linker script for m-bootloader's layout (code from
-0x02000120 in the flash window, data and stacks in RAM), a timer interrupt handled in C. To make the `.fwsc`
-package M-Flasher installs:
+0x02000120 in the flash window, data and stacks in RAM), a timer interrupt handled in C, and a second application in
+C++. To make the `.fwsc` packages M-Flasher installs:
 
 ```sh
-examples/fm1-blink/build.sh PREFIX/bin OUT                   # OUT/blink.fwsc
+examples/fm1-blink/build.sh PREFIX/bin OUT                   # OUT/blink.fwsc, OUT/morse.fwsc
 python3 tools/hwtest/fm1app.py app.fwsc --from-elf app.elf   # any application linked at 0x02000120
 ```
 

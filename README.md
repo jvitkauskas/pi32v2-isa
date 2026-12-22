@@ -40,6 +40,7 @@ Pro uses the same chip family.
 | If you want to | Read |
 | --- | --- |
 | build firmware for the FM-1 with the open toolchain | [docs/TOOLCHAIN.md](docs/TOOLCHAIN.md), then [examples/fm1-blink](examples/fm1-blink/), the C conventions in [docs/ABI.md](docs/ABI.md) |
+| write it in C++, or use a C library | [docs/TOOLCHAIN.md](docs/TOOLCHAIN.md#the-c-and-c-libraries), [examples/fm1-blink/morse.cpp](examples/fm1-blink/morse.cpp) |
 | write it in Rust | [examples/fm1-blink-rust](examples/fm1-blink-rust/) |
 | build an existing FM-1 firmware without JieLi's assembler and linker | [docs/BUILDING-OPEN.md](docs/BUILDING-OPEN.md) |
 | build the AC79 SDK's applications with the LLVM toolchain in place of JieLi's | [docs/DROPIN.md](docs/DROPIN.md), [tools/dropin/](tools/dropin/) |
@@ -57,10 +58,10 @@ Pro uses the same chip family.
 | `isa/pi32v2.toml` | The instruction table: one entry per instruction form, with encoding, syntax, semantics notes, status and sources |
 | `pi32v2isa/` | Python package: table loader and checker, disassembler, assembler, ELF writer and reader, linker, objdump, oracle drivers |
 | `docs/` | The reference and the tools' manuals (above) |
-| `tools/llvm/` | The LLVM backend's generators (TableGen, assembler and compression tables), its differential test, a simulator, the runtime (`__sync_*`) and the packaging |
+| `tools/llvm/` | The LLVM backend's generators (TableGen, assembler and compression tables), its differential test, a simulator, the runtime (`__sync_*`, `__atomic_*`) and the packaging |
 | `tools/hwtest/` | The hardware test harness: test images run in RAM or installed as applications, and their analysis |
 | `hw/` | The hardware runs and their results ([index](hw/README.md)) |
-| `examples/fm1-blink/` | An FM-1 application built with clang and `ld.lld` alone: start-up code, linker script, a timer interrupt in C |
+| `examples/fm1-blink/` | An FM-1 application built with clang and `ld.lld` alone: start-up code, linker script, a timer interrupt in C; a second one in C++ with the standard library |
 | `examples/fm1-blink-rust/` | The same in Rust, with the screen; the rustc patch |
 | `tests/` | Unit tests |
 
