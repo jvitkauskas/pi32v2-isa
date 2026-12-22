@@ -66,10 +66,11 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
 - Control effects still open: `callns.r` selects rets/reti/retx/rete by the encoded field low two bits
   in controlled [run-5](../hw/fm1-2026-10-24-v5/README.md) probes of all sixteen fields, with flags 0 and 15;
   its mode effects, mode changes of the return variants and
-  `gotoss.xl`, icfg bits other than bits 8/9, event delivery/consumption, recursive/non-owner lock behavior and barrier ordering.
+  `gotoss.xl`, icfg bits other than bits 8/9, event delivery/consumption and barrier ordering.
   [Run app4](../hw/fm1-2026-10-24-app4/README.md) demonstrates shared lock exclusion: CPU1 waits
   until CPU0 releases, and two locked concurrent counter runs retain all 2000 increments; the unlocked
-  control retains 1455. Implicit ordering, fairness and every ownership edge are not established.
+  control retains 1455. [ISA §7](ISA.md#shared-lock) covers non-owner release and repeated acquisition.
+  Implicit ordering and fairness remain open.
   Its 1000-iteration message-passing/store-buffering probes see no stale payload/both-zero result with
   or without the optional test fences; their common protocol synchronizes, so csync guarantees remain open.
   The rete-only pops and a multi-register `pop.srmask` sequence initially hung, then completed on a

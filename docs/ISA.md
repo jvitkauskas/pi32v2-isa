@@ -243,6 +243,13 @@ Other context known so far: separate return registers for interrupts, exceptions
 `retx`, `rete`), and user and supervisor stack pointers (`usp`, `ssp`) [kagaimiq-jielie]. Firmware switches
 `sp` between them and saves `psr`, `rets` and `reti` on entry to a handler [sources-in-use].
 
+### Shared lock
+
+Treat `lockset` as nonrecursive on the FM-1. CPU1 can stall on a second `lockset` even when
+it acquired the lock itself. `lockclr` does not require the acquiring core: CPU0 can release
+CPU1's lock, and CPU1 can release CPU0's. Software must enforce ownership. This exclusion
+behavior does not specify fairness or memory ordering [fm1-edges].
+
 ## 8. CPU variants and features
 
 **Pending.** The toolchain ships pi32v2 libraries for CPU models `r1`..`r5`, each also as a "large" build
