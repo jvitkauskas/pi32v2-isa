@@ -67,7 +67,7 @@ address of the instruction plus 4, rounded up to a word boundary: an instruction
 word 4 bytes after its own address (for the 6-byte `ld.w.npc` that starts inside the instruction), and the 6-byte `ld.w.npc` at 2 mod 4
 read from its address plus 6; the sum with the offset must be word-aligned, or the chip resets
 [hardware, hw/fm1-2026-10-24-v2, `followup5-m-npc.jsonl`]. For the 4-byte `ld.w.npc.r` at 2 mod 4 the base is
-untested (address + 6 or + 2).
+its address plus 2: there the sum is rounded down [hardware, hw/xiaodu-2026-12-10-copex].
 
 There is also a condition flag, `cc`, set directly by `cc = 0` / `cc = 1` [kagaimiq-jielie]. **Pending:**
 which instructions set and test it.
@@ -181,7 +181,12 @@ Known so far [oracle, compiler; evidence in [COMPILER.md](COMPILER.md)]:
   floating conditions are also true when an operand is NaN.
 
 - `rep` repeats the block after it: `rep r1 {` takes the count from a register, `rep 3 {` from a number
-  (1..32); the body is 2..32 bytes (1..16 words).
+  (1..32); the body is 2..32 bytes (1..16 words). A register that holds 0 skips the body and stays 0.
+- Blocks do not nest, except an `if` inside a `rep`. On the chip an `if` right after another `if`'s opener does not test
+  its own condition, a `rep` in an `if` block still runs its body once when the condition is false, and a `rep` of 2
+  around a `rep` of 2 runs the inner body 3 times [hardware, hw/xiaodu-2026-12-10-copex].
+- The partner of `A #` must be a 16-bit load or store: with a 16-bit or a 32-bit addition there, `A` ran and the
+  addition did nothing, without a trap [hardware, the same run].
 - The closing `}` of a block takes no bytes; a `rep` body's length is in the `rep` word, an `if` block's
   shape in the opener's second word (above).
 - Shift amounts run 1..32 (1..64 for pairs); a zero amount field means 32 (64).

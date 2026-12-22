@@ -325,8 +325,8 @@ def check(table, sources=None):
                 if (not isinstance(vals, list) or not vals
                         or any(not isinstance(v, int) or isinstance(v, bool) for v in vals)):
                     errors.append(f"{where}: hw {chip} values must be a non-empty list of integers")
-                elif mask is not None and any(v < 0 or v > mask for v in vals):
-                    errors.append(f"{where}: hw {chip} values must lie in 0..{mask}")
+                elif any(v < 0 or v > min(63 if mask is None else mask, 63) for v in vals):     # 63: gen_td.py's bit set
+                    errors.append(f"{where}: hw {chip} values must lie in 0..63 and in the mask")
             elif isinstance(what, str):
                 kind = what
             else:

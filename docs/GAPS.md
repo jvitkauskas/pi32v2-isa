@@ -103,12 +103,6 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   power and interrupt configurations remain untested. Peer SEVL/SEVG does not wake CPU0 IDLE early
   before its TIMER5 handler; CPU0 SEVL/SEVG leaves CPU1 sampled at IDLE with no ACK at icfg 0/0x300,
   as in the controls. These identify tested non-wake contexts, not a universal event-routing rule.
-- Edge control/parallel behaviors probed on AC791N hardware ([hw/xiaodu-2026-12-10-copex](../hw/xiaodu-2026-12-10-copex/README.md)):
-  `rep` with register count 0 skips the body (0 iterations, register stays 0); in a parallel pair `A # / B`
-  where `B` is a 16-bit or 32-bit ALU instruction (not a 16-bit load/store), `A` executes and `B` is silently
-  dropped (no trap); nested `rep` containing `if` works, whereas `if` inside `if` ignores the inner predicate,
-  `rep` inside `if` still runs the body once when the outer `if` is false, and `rep` inside `rep` does not
-  stack (2x2 runs 3 times).
 - `copex`: the modes, ranges and special cases are known ([COPEX.md](COPEX.md)). Open: what modes 15 and 31 do. Their
   results depend on the `copex` instructions before ([run 5](../hw/fm1-2026-10-24-v5/README.md),
   [run app3](../hw/fm1-2026-10-24-app3/README.md)) and look like a hyperbolic rotation by a left-over angle; that is a

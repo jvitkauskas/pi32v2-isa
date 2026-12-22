@@ -151,7 +151,9 @@ class HardwareBehaviour(unittest.TestCase):
                          ({"ac791n": {"kind": "unpredictable"}}, "needs kind, field and values"),
                          ({"ac791n": {"kind": "unpredictable", "field": [], "values": [15]}}, "is not a numeric field"),
                          ({"ac791n": {"kind": "unpredictable", "field": "n", "mask": "31", "values": [15]}},
-                          "mask must be a positive integer")):
+                          "mask must be a positive integer"),
+                         ({"ac791n": {"kind": "unpredictable", "field": "n", "mask": 255, "values": [64]}},
+                          "values must lie in 0..63")):
             self.assertTrue(any(why in p for p in table.check(Table(format=1, insns=[insn(hw=bad, **hw)]),
                                                               sources=SOURCES | {"hardware"})), bad)
         self.assertTrue(any("needs the source 'hardware'" in p for p in problems(insn(hw={"ac791n": "nop"}))))
