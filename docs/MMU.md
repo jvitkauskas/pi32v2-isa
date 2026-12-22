@@ -47,7 +47,12 @@ covers 1 MiB. No table base selector is known.
 
 In the WL82 linker scripts, defining `CONFIG_MMU_ENABLE`, even to zero, reserves `TLB_SIZE` bytes:
 8 KiB for the SFC layout or 16 KiB for the SDRAM layout. This only moves the start of allocations.
-Check the actual link map before writing low SRAM. The full window works without SDRAM.
+Check the actual link map before writing low SRAM. The 16 KiB table does not require SDRAM.
+
+The 1 MiB span is an addressing limit. In the [full-window read sweep](https://github.com/salva/fm1-mmu/blob/47f6b274dde0f9edcb2e7dbe0724fb2e6ab59bee/mapping.md#full-window-read-sweep-and-a-reproducible-discrepancy),
+the compact build reported 32 mismatches in each of eight runs, while the diagnostic build reported
+none in eight runs. The cause is unresolved. Verify full-window reads with the target build before
+relying on them.
 
 Both cores consult one table. `CON` bit 0 enables translation. Bits 4 and 5 grant CPU0 and CPU1,
 respectively, permission to modify entries while translation is on. The readback mask is `0x31`.
@@ -157,11 +162,17 @@ To rearm delivery on CPU0, save the cause and service it. With the debug lock in
 Clearing the cause alone can leave bit 21 of `DBG_CON` set and suppress the next handler entry.
 
 A one-frame pager is possible with controlled accessors. Keep the address and store value live,
-provide a known retry label and leave room for delayed delivery without side effects. On a miss,
-invalidate the old entry, save the frame if dirty, copy in the requested page and install its entry
-with an active store. Point saved `reti` at the access label. For a store miss mark the page dirty;
-for a load miss arm a write range on the clean page. On the first write notification, check the
-committed word, mark dirty and remove the range **without retrying**.
+provide a known retry label and leave room for delayed delivery without side effects. On a miss:
+
+1. **Disarm the old page's write range before eviction**, even for a clean page. If the range
+   covers the physical frame, copying in the next page could itself trigger `0x2000` in the handler.
+2. Invalidate the old entry and save the frame if dirty. With the range still off, copy in the
+   requested page and install its entry with an active table store.
+3. For a load miss, arm a write range on the new clean page. For a store miss, mark the page
+   dirty and leave the range off. In either case point saved `reti` at the access label to retry.
+
+A first-write notification is different: check the committed word, mark the resident page dirty
+and disarm its range **without retrying**.
 
 This supports explicit data accessors with private backing storage. It does not provide transparent
 paging for arbitrary compiled code: changing the return PC cannot undo later side effects.
