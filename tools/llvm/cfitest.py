@@ -89,8 +89,12 @@ class Checked(ctest.StubCPU):
             for name, at in saved.items():
                 if not isinstance(at, int):
                     return f"frame {depth}: {name} is {at}"
+                if name != "RETS" and not (re.fullmatch(r"R\d+", name) and int(name[1:]) >= 4):
+                    return f"frame {depth}: a rule for {name}, which no function keeps"
                 if cfa + at < sp:                               # an interrupt may have overwritten it
                     return f"frame {depth}: {name} is saved below sp"
+                if at > -4:
+                    return f"frame {depth}: {name} is saved above its frame"
                 v = self.mem_word(cfa + at)
                 if name == "RETS":
                     rets = v
@@ -122,7 +126,8 @@ class Checked(ctest.StubCPU):
             self.bad.setdefault(at, wrong)
         if call and self.pc not in self.stubs and self.rets == self.seq:
             self.frames.append((self.sp, self.rets, None if self.piece() else list(self.R)))
-        self.returned()
+        else:                                                   # (the callee can start at the return address)
+            self.returned()
         # (a piece can end in a goto to a function: that one has to keep what it finds)
         if self.frames and self.frames[-1][2] is None and self.pc not in self.stubs and not self.piece():
             self.frames[-1] = (*self.frames[-1][:2], list(self.R))
