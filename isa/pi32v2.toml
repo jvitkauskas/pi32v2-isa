@@ -8745,10 +8745,10 @@ syntax = "{r} = [npc + {s}]"
 encoding = ["1110100001100000", "rrrrssss00000000"]
 fields = { r = "gpr", s = "gpr" }
 group = "memory"
-summary = "Load a word from npc plus a register; npc is the address of the instruction plus 4, rounded up to a word boundary (as for ld.w.npc), and the sum must be word-aligned."
+summary = "Load a word from npc plus a register; npc is the instruction address plus 4 rounded down to a word boundary. The sum must be word-aligned."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "Layout fitted from sweeps of every second word after each first word (docs/ORACLE.md). hw/fm1-2026-10-24-v2: 12 cases, all inside the batch's code: the word at (address of the instruction + 4) + the register (registers -8..16, multiples of 4), so [npc + 0] is the goto that follows this 4-byte instruction. The flags N Z C V are left alone. Only stubs on a word boundary were run for this 4-byte form; the 2 mod 4 probe was of ld.w.npc, so whether npc is pc + 6 or pc + 2 here (round up pc + 4, or the end rounded down) is open. Before: npc was unknown."
+notes = "N Z C V unchanged (hw/fm1-2026-10-24-v2). At PC 0x01C200B6 with offset 16 the address is 0x01C200C8, not 0x01C200CC [fm1-edges]."
 
 [[insn.example]]
 bytes = "60 e8 00 00"

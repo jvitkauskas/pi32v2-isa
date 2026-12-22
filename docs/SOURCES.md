@@ -5,6 +5,7 @@ wording, tables, code and figures may not (see [AGENTS.md](../AGENTS.md)).
 
 | id | Source | Licence | Notes |
 | --- | --- | --- | --- |
+| `fm1-edges` | [AC791N addressing and saturation](https://github.com/salva/fm1-mmu/blob/72f5e16b00e7e02fbf44dca5560f442ebe16146a/isa-edges.md), [CPU and dual-core results](https://github.com/salva/fm1-mmu/blob/72f5e16b00e7e02fbf44dca5560f442ebe16146a/pi32v2-isa-gaps.md) | Facts only | Independent FM-1 hardware observations, JEDEC `b36014`. |
 | `kagaimiq-jielie` | kagaimiq, *jielie*: [pi32v2 notes](https://kagaimiq.github.io/jielie/cpu/pi32v2.html) ([repo](https://github.com/kagaimiq/jielie)) | none stated | Register model and an opcode-bit table for many 16-bit and some 32/48-bit instructions. No licence, so facts only. |
 | `kagaimiq-ghidra` | Andrey Grigoryev (kagaimiq), [ghidra-jieli](https://github.com/kagaimiq/ghidra-jieli) | Apache-2.0 | Ghidra SLEIGH module; pi32v2 marked "very early stage". |
 | `virtualabs-ghidra` | Damien Cauquil (virtualabs, Quarkslab), [ghidra-jieli fork](https://github.com/virtualabs/ghidra-jieli) | Apache-2.0 | Extends kagaimiq's module with group 6/7 instructions, parallel execution and if/then/else blocks. |

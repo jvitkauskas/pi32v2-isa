@@ -62,12 +62,10 @@ whereas popping `pc` transferred control and advanced `sp`. The dedicated `uspn`
 normal `usp`/`ssp` banks in the ROM context, although their generic special-register interfaces continued
 to read zero. Other modes and hidden bank state remain untested [hardware].
 
-Some loads address memory relative to `npc` (`r1 = [npc + r2]`, `ld.w.npc`) [oracle]. On the FM-1 `npc` is the
-address of the instruction plus 4, rounded up to a word boundary: an instruction on a word boundary reads the
-word 4 bytes after its own address (for the 6-byte `ld.w.npc` that starts inside the instruction), and the 6-byte `ld.w.npc` at 2 mod 4
-read from its address plus 6; the sum with the offset must be word-aligned, or the chip resets
-[hardware, hw/fm1-2026-10-24-v2, `followup5-m-npc.jsonl`]. For the 4-byte `ld.w.npc.r` at 2 mod 4 the base is
-untested (address + 6 or + 2).
+For FM-1 word loads relative to `npc`, round the address immediately after the instruction **down**
+to a word boundary, then add the offset. Both forms use PC + 4 at word-aligned instruction addresses.
+At PC ≡ 2 (mod 4), the four-byte `ld.w.npc.r` uses PC + 2 and the six-byte `ld.w.npc` uses PC + 6.
+The effective address must be word-aligned to avoid an alignment exception [hardware, `followup5-m-npc.jsonl`, fm1-edges].
 
 There is also a condition flag, `cc`, set directly by `cc = 0` / `cc = 1` [kagaimiq-jielie]. **Pending:**
 which instructions set and test it.

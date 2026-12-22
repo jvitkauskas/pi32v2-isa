@@ -250,20 +250,17 @@ def _dest(rec):
     return rec["values"]["r"]
 
 
-def npc(stub):
-    """What npc holds in an instruction at `stub`: pc + 4 rounded up to a word boundary. On a word boundary that
-    is the address 4 bytes on (run 2); at 2 mod 4 the 6-byte ld.w.npc read pc + 6, not the misaligned pc + 4
-    (followup5-m-npc.jsonl). Equivalent for that instruction: its end, rounded down. For the 4-byte ld.w.npc.r
-    the two readings differ at 2 mod 4 (pc + 6 or pc + 2); only word-aligned stubs were run."""
-    return (stub + 4 + 3) & ~3
+def npc(stub, length):
+    """Word containing the next instruction's first byte [hardware, fm1-edges]."""
+    return (stub + length) & ~3
 
 
 def ld_w_npc(R, fl, o, st):
-    return {"regs": {o["r"]: code_word(R, fl, st, (npc(st.stub) + o["n"]) & M)}, "flags": fl}
+    return {"regs": {o["r"]: code_word(R, fl, st, (npc(st.stub, 6) + o["n"]) & M)}, "flags": fl}
 
 
 def ld_w_npc_r(R, fl, o, st):
-    return {"regs": {o["r"]: code_word(R, fl, st, (npc(st.stub) + R[o["s"]]) & M)}, "flags": fl}
+    return {"regs": {o["r"]: code_word(R, fl, st, (npc(st.stub, 4) + R[o["s"]]) & M)}, "flags": fl}
 
 
 MODELS["ld.w.npc"] = ld_w_npc
