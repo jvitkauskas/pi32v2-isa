@@ -212,6 +212,11 @@ An ALU instruction in the second slot need not produce its sequential result. Fo
 `r0 = r0 + r0 #` followed by the two-byte `r1 = r1 + 1`, initial `(r0,r1) = (11,0)`
 becomes `(22,0)` without a trap, versus `(22,1)` with the plain add [fm1-edges].
 
+`copex.ppi` mode 15 is history-dependent even when the previous operation is also mode 15.
+With `r5_r4 = 0x08000000_10000000`, initial `r1_r0 = 0x12569ADE_13579BDF` and PSR 15,
+successive results in `r1_r0` can alternate between `0x06A0121A_0D402412` and
+`0x06A011EC_0D4023FE`. This is not a universal two-state rule [fm1-edges].
+
 **Pending:** delay slots, if any.
 
 ## 7. Interrupts, exceptions and modes
