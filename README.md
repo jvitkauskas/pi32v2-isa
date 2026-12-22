@@ -49,6 +49,7 @@ Pro uses the same chip family.
 | know how a fact was established, or add one | [docs/SOURCES.md](docs/SOURCES.md), [docs/ORACLE.md](docs/ORACLE.md), [hw/](hw/README.md), [AGENTS.md](AGENTS.md) |
 | know what is still open | [docs/GAPS.md](docs/GAPS.md) |
 | use the second core | [docs/CPU1.md](docs/CPU1.md) |
+| map SRAM pages and handle data faults on the FM-1 | [docs/MMU.md](docs/MMU.md) |
 
 ## Repository map
 
