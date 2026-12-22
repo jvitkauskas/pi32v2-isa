@@ -9,6 +9,7 @@ tools/llvm/ctest.c (or FILE.c, whose FUNCTION takes no arguments) is compiled wi
 Before every instruction the tables are asked for the caller's sp, r4-r15 and the return address, for every frame of
 the call stack; they must be what they were when the function was called. Not compared: r4-r15 as the caller of an
 outlined piece (OUTLINED_FUNCTION_N) sees them, since the piece is part of that caller and may use them itself.
+Interrupt handlers cannot be run.
 """
 import argparse
 import random
@@ -24,15 +25,19 @@ sys.path.insert(0, str(HERE))
 import ctest  # noqa: E402
 from pi32v2isa import elf  # noqa: E402
 
+RETS_COLUMN = 17
 ROW = re.compile(r"^  0x([0-9a-f]+): CFA=(\w+)([+-]\d+)?(?:: (.*))?$")
 
 
 def rows(bin_dir, obj):
-    """[(offset in .text, base register, CFA offset, {register: offset from the CFA, or the rule})], and the covered ranges."""
+    """[(offset in .text, base register, CFA offset, {register: offset from the CFA, or the rule})], and the ranges."""
     text = subprocess.run([str(bin_dir / "llvm-dwarfdump"), "--debug-frame", str(obj)], capture_output=True,
                           text=True, check=True).stdout.split(".eh_frame contents")[0]
     out, ranges = [], []
     for line in text.splitlines():
+        m = re.search(r"Return address column: (\d+)", line)
+        if m and int(m[1]) != RETS_COLUMN:
+            raise SystemExit(f"the return address is in column {m[1]}, not {RETS_COLUMN} (rets)")
         m = re.search(r"FDE .*pc=([0-9a-f]+)\.\.\.([0-9a-f]+)", line)
         if m:
             ranges.append((int(m[1], 16), int(m[2], 16)))
@@ -44,9 +49,13 @@ def rows(bin_dir, obj):
             for item in (m[4] or "").split(", ") if m[4] else []:
                 name, where = item.split("=", 1)
                 at = re.fullmatch(r"\[CFA([+-]\d+)?\]", where)
-                saved[name.upper()] = int(at[1] or 0) if at else where
+                if where != "same":
+                    saved[name.upper()] = int(at[1] or 0) if at else where
             out.append((int(m[1], 16), m[2].upper(), int(m[3] or 0), saved))
-    return sorted(out, key=lambda r: r[0]), sorted(ranges)
+    ranges.sort()
+    if any(a[1] > b[0] for a, b in zip(ranges, ranges[1:])):
+        raise SystemExit("functions in more than one section: their addresses are not known here")
+    return sorted(out, key=lambda r: r[0]), ranges
 
 
 class Checked(ctest.StubCPU):
@@ -77,11 +86,7 @@ class Checked(ctest.StubCPU):
             if base != "SP" and not re.fullmatch(r"R\d+", base):
                 return f"frame {depth}: the CFA is {base}"
             cfa = (sp if base == "SP" else regs[int(base[1:])]) + off
-            outermost = False
             for name, at in saved.items():
-                if name == "RETS" and at == "undefined":        # an interrupt handler
-                    outermost = True
-                    continue
                 if not isinstance(at, int):
                     return f"frame {depth}: {name} is {at}"
                 if cfa + at < sp:                               # an interrupt may have overwritten it
@@ -94,9 +99,7 @@ class Checked(ctest.StubCPU):
             pc, sp = rets & ~1, cfa
             if sp != want_sp:
                 return f"frame {depth}: sp {sp:#x}, not {want_sp:#x}"
-            if outermost and depth + 1 < len(self.frames):
-                return f"frame {depth}: the outermost, but it was called"
-            if not outermost and pc != want_ra & ~1:
+            if pc != want_ra & ~1:
                 return f"frame {depth}: return address {pc:#x}, not {want_ra:#x}"
             for r in range(4, 16) if want else ():
                 if regs[r] != want[r]:
@@ -155,8 +158,8 @@ def main():
         tests = [(n, args, w) for n, k, w in ctest.functions() for args in rng.sample(ctest.inputs(k, 8, rng), a.cases)]
     with tempfile.TemporaryDirectory() as d:
         obj = Path(d) / "x.o"
-        subprocess.run([str(a.bin / "clang"), "--target=pi32v2", "-mcpu=r3", "-g", "-w", "-c", *a.flags, "-fno-function-sections",
-                        str(a.source), "-o", str(obj)], check=True)
+        subprocess.run([str(a.bin / "clang"), "--target=pi32v2", "-mcpu=r3", "-g", "-w", "-c", *a.flags,
+                        "-fno-function-sections", str(a.source), "-o", str(obj)], check=True)
         image, stubs = ctest.link(obj, d)
         table, ranges = rows(a.bin, obj)
         o = elf.read(obj.read_bytes())
