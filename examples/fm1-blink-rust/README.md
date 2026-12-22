@@ -8,7 +8,7 @@ count TIMER4 measured over them, the port A outputs and `RUST` to 0x01C7C000, an
 
 To build with the prebuilt toolchains, unpack
 [PI32V2 Rust 1.100.1-2](https://github.com/jvitkauskas/pi32v2-rust/releases/tag/pi32v2-1.100.1-2) and
-[PI32V2 LLVM 23.1.8-3](https://github.com/jvitkauskas/pi32v2-llvm/releases/tag/pi32v2-23.1.8-3).
+[PI32V2 LLVM 23.1.8-4](https://github.com/jvitkauskas/pi32v2-llvm/releases/tag/pi32v2-23.1.8-4).
 Use the Rust package's `bin/rustc` for `RUSTC` and the LLVM package's `bin` for `LLVM_BIN_DIR` in
 [Building the example](#building-the-example).
 
