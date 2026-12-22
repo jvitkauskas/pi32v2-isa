@@ -201,9 +201,12 @@ bits. Flags stay unchanged. These are the tested state changes; interrupt delive
 [hardware, hw/fm1-2026-10-24-v4].
 
 RAM-target probes select `reti` for `rti`/`rtns`, `retx` for `rtx`/`rthw`, `rete` for `rte`, and `rets` for
-`rtss`, without visible changes to flags, current `sp` or `icfg` in this context. `callns.r` is unresolved:
-the operand and flags affect its behavior; see the entry's notes and run 4. `gotoss.xl` saved the next PC
-in `rets` and used an offset relative to that PC. Mode switching remains **pending** [hardware].
+`rtss`, without visible changes to flags, current `sp` or `icfg` in this context.
+For `callns rX`, the low two bits of X select `rets`, `reti`, `retx` or `rete`, respectively,
+for values 0 through 3. The target is not the contents of the named GPR
+[[run 5](../hw/fm1-2026-10-24-v5/README.md), fm1-edges]. `gotoss.xl` saves the next PC
+in `rets` and uses an offset relative to that PC. Generic reads of `sr4` and `sr7`..`sr10`
+remain zero across the tested application transfers. This does not establish a mode switch [fm1-edges].
 
 Other context known so far: separate return registers for interrupts, exceptions and emulation (`reti`,
 `retx`, `rete`), and user and supervisor stack pointers (`usp`, `ssp`) [kagaimiq-jielie]. Firmware switches
