@@ -55,6 +55,9 @@ read 0 whenever tried, and what they do is not known. Unlike
 pi32, `sp` is its own register and `r15` is a general register [kagaimiq-jielie]. Special registers are read
 and written with `mov.r_sr` and `mov.sr_r`, loaded with `li.sr_u32`, and pushed and popped with `push.srl`,
 `pop.srl` (`sr0`..`sr5`) and `push.srmask` (any). A push stores the lowest-numbered register at the lowest address.
+For masks `{r1-r0}` and `{rets,r1-r0}`, both plain and `.c` pushes preserve the live flags.
+For `{psr,rets}`, both save the old PSR and clear the live flags. The `.c` modifier does not
+change the stack adjustment for these masks [fm1-edges].
 
 In [run 4](../hw/fm1-2026-10-24-v4/README.md), writes to `usp`, `ssp` and `sp` retained the aligned RAM
 pointers tested. Both the general-register and immediate special-register writes to `pc` fell through,
