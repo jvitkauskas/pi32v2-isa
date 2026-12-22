@@ -122,7 +122,6 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   multiplies. The seven unnamed block forms ran like AND-zero blocks in the tested operand grid.
 - The `.c` pushes store exactly what the plain pushes do; what `c` changes is unknown. `reti` and `usp` read
   values that stay fixed within a batch and differ between batches (ROM state, untested).
-- Still untested: the 32-bit clamp of `madd.mul2.prhrhi.{ssat,usat}`.
 
 ## ABI and object files
 
