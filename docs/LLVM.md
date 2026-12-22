@@ -185,7 +185,8 @@ JieLi's assembler would choose for its line. Branches start short and grow by re
   frames, variadic functions, large frames, several returns). No address is wrong at `-O0` to `-O3`, `-Os` and `-Oz`,
   with and without inlining and the machine outliner. In 440 generated programs (5.4 million instructions) one was
   wrong: `-O0` code borrows a register for a few instructions in a very large frame. An interrupt handler is described
-  as the outermost frame.
+  as the outermost frame. A function that never returns (a panic handler) does not save its return address, so a
+  debugger cannot go past it once it has called something; `-fasynchronous-unwind-tables` makes it save it.
 - `ld.lld` and this repo's linker (which matches JieLi's, [LINKER.md](LINKER.md)) give the same loaded bytes for 97
   of 100 links of the corpus compiled by JieLi's clang; the other three differ in where they place an orphan
   section or merged constants, not in relocations. The test application built with clang, its integrated
