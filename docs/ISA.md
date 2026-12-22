@@ -67,8 +67,9 @@ to a word boundary, then add the offset. Both forms use PC + 4 at word-aligned i
 At PC ≡ 2 (mod 4), the four-byte `ld.w.npc.r` uses PC + 2 and the six-byte `ld.w.npc` uses PC + 6.
 The effective address must be word-aligned to avoid an alignment exception [hardware, `followup5-m-npc.jsonl`, fm1-edges].
 
-There is also a condition flag, `cc`, set directly by `cc = 0` / `cc = 1` [kagaimiq-jielie]. **Pending:**
-which instructions set and test it.
+`cc` is the carry flag (PSR bit 1). `cc = 0` clears it and `cc = 1` sets it without changing
+N, Z or V. `ifcs` branches when set and `ifcc` when clear [fm1-edges]. See [COMPILER.md](COMPILER.md)
+for arithmetic flag effects.
 
 ## 3. Assembly syntax
 
@@ -186,9 +187,7 @@ Known so far [oracle, compiler; evidence in [COMPILER.md](COMPILER.md)]:
 - The vector compares `all`/`any`/`cmp(...) (v)` in F000..F7FF print without the `#` other twins carry.
 - `.pin` post-increment steps by the access size only (±4, ±2, ±1), the sign picked by one bit.
 
-**Pending:** which `psr` bits are sign, overflow and zero, and which instructions write the flags; `rep`
-hardware loops (`rep` takes a count register and covers the following
-instruction words [kagaimiq-jielie]), if/then/else blocks [virtualabs-ghidra], flags, delay slots if any.
+**Pending:** delay slots, if any.
 
 ## 7. Interrupts, exceptions and modes
 
