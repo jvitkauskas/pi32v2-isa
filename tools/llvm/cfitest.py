@@ -121,7 +121,7 @@ class Checked(ctest.StubCPU):
             self.frames.append((self.sp, self.rets, None if self.piece() else list(self.R)))
         self.returned()
         # (a piece can end in a goto to a function: that one has to keep what it finds)
-        if self.frames and self.frames[-1][2] is None and not self.piece():
+        if self.frames and self.frames[-1][2] is None and self.pc not in self.stubs and not self.piece():
             self.frames[-1] = (*self.frames[-1][:2], list(self.R))
 
     def piece(self):
