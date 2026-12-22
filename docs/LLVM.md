@@ -178,6 +178,13 @@ JieLi's assembler would choose for its line. Branches start short and grow by re
   `--jieli-ir` compiles JieLi's bitcode of `ctest.c` with `ld.lld -r` (LTO) instead, as an SDK library is compiled;
   it found the missing intrinsic upgrade and a stack alignment bug (an 8-aligned local assumed at a word-aligned
   address, in compiler-rt's `__moddi3`).
+- `tools/llvm/cfitest.py`: the call-frame information (`.debug_frame`) that a debugger's call stack needs. A program
+  is run in the simulator; before every instruction the tables are asked for the caller's `sp`, `r4`-`r15` and return
+  address in every active frame, which must be what they were at the call. `cfitest.c` has the unusual frames (`r7`
+  frames, variadic functions, large frames, several returns). No address is wrong at `-O0` to `-O3`, `-Os` and `-Oz`,
+  with and without inlining and the machine outliner. In 440 generated programs (5.4 million instructions) one was
+  wrong: `-O0` code borrows a register for a few instructions in a very large frame. An interrupt handler is described
+  as the outermost frame.
 - `ld.lld` and this repo's linker (which matches JieLi's, [LINKER.md](LINKER.md)) give the same loaded bytes for 97
   of 100 links of the corpus compiled by JieLi's clang; the other three differ in where they place an orphan
   section or merged constants, not in relocations. The test application built with clang, its integrated

@@ -4,8 +4,8 @@ What JieLi's compiler (`20260730.1`, clang 4.0.1) still does better than the ope
 tried and is not worth doing. Both are used as black boxes ([ORACLE.md](ORACLE.md)): C in, object files out.
 Instruction ids refer to [`isa/pi32v2.toml`](../isa/pi32v2.toml).
 
-Measured on 2026-12-21 with the backend after the `pi32v2-codegen-wins` and `pi32v2-speed` branches
-(LLVM 23.1.8), `-mcpu=r3 -ffp-contract=off`.
+Measured on 2026-12-22 with the backend after the `pi32v2-codegen-wins`, `pi32v2-speed` and `pi32v2-inline`
+branches (LLVM 23.1.8), `-mcpu=r3 -ffp-contract=off`.
 
 ## Where things stand
 
@@ -13,8 +13,8 @@ Measured on 2026-12-21 with the backend after the `pi32v2-codegen-wins` and `pi3
 
 | Level | JieLi (bytes) | `23.1.8-3` | Now | Now against JieLi |
 | --- | ---: | ---: | ---: | ---: |
-| `-Os` | 816,124 | 750,402 | 743,574 | -8.9 % |
-| `-O2` | 1,133,914 | 1,140,586 | 1,106,306 | -2.4 % |
+| `-Os` | 816,124 | 750,402 | 743,336 | -8.9 % |
+| `-O2` | 1,133,914 | 1,140,586 | 986,104 | -13.0 % |
 
 The code is smaller but not made of fewer instructions: at `-Os` it has about 8 % more than JieLi's, more of them
 16 bits wide.
@@ -51,13 +51,6 @@ code larger overall (+0.26 %) and `sort` slower, so this needs a better cost per
 For a loop such as a binary search, the two assignments become two `if` blocks on opposite conditions. One block with
 an `else` part does both: 11 % of that loop.
 
-### Fields far into a structure
-
-`[r+n]` is 16 bits wide only for small `n`. JieLi's compiler steps the base once (`r0 += 240`) and uses short offsets
-from there; the backend keeps the 32-bit forms, and for a read-modify-write such as `[r+0] += r` makes a new address
-each time. A probe with six fields past offset 240: 26 against 42 bytes. About 2,200 accesses in the `-Os` corpus are
-near another one off the same base.
-
 ### Extending a byte that is already extended
 
 A byte load clears the upper bits, but an extension follows it when the value crosses a block or a `phi`: 209 times
@@ -81,8 +74,8 @@ replace. Rare (9 places at `-Os`), but the ring buffer above is one of them.
 
 - `-fPIC`: accepted, but the code has absolute `R_PI32V2_MOV_ABS32` addresses; JieLi's compiler goes through `r15`
   (`R_PI32V2_GOT16`). The assembler does not parse the `@` relocation modifiers either.
-- C++ exceptions cannot work at run time: the unwind tables do not describe where registers were saved. The same gap
-  makes a debugger's call stack unreliable.
+- C++ exceptions: the unwind tables now say where registers were saved ([LLVM.md](LLVM.md#testing-compiled-code)),
+  but there is no unwinder for the target, and nobody has tried one.
 - 64-bit atomics are library calls ([LLVM.md](LLVM.md#status)).
 
 ## Tried or measured, and not worth it
@@ -103,8 +96,14 @@ replace. Rare (9 places at `-Os`), but the ring buffer above is one of them.
   1.9 % smaller, but three drum bus settings, a 303 waveform and two reverbs of LOOM-8 then take 1.7-2.9 % longer than
   with `23.1.8-3` on an FM-1. At five sixths its 28 measured routines are fastest together: 2.0 % less time than with
   `23.1.8-3`, against 1.4 % at two thirds.
-- **A lower inline limit at `-O2`.** A limit of 100 makes the corpus 11 % smaller, but its effect on speed is not
-  measured. Worth a look with a whole firmware.
+- **A lower inline limit for every call at `-O2`.** The backend uses a third of LLVM's limit (75) only where a call
+  costs little: outside loops, or for a function with a loop of its own. That is 11 % of the corpus, and the 28 LOOM-8
+  routines on an FM-1 take at most 0.7 % longer for it. A limit of 100 everywhere saves 11.4 %, but one Ripple drum
+  voice then takes 8.5 % longer and another voice 3.6 % (simulated).
+- **Shorter forms for fields far into a structure.** The accesses near each other already share a stepped base, and
+  since `pi32v2-inline` so do `[r+n] += r` and its like, which had an add each. What is left is 0.2 % at most:
+  of the 10,787 32-bit loads and stores at `-Os` with `23.1.8-3`, 4,656 have a small offset and are wide only because
+  a register is above `r7`. JieLi's compiler has 13,440, of which 9,601 for that reason.
 
 ## Differences that are meant
 
