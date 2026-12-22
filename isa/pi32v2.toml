@@ -2475,10 +2475,10 @@ body = "n"
 encoding = ["00000011nnnnrrrr"]
 fields = { r = "gpr", n = { kind = "uimm", letters = "n", scale = 2, add = 2 } }
 group = "control"
-summary = "Hardware loop: run the next N bytes (2..32) as many times as the register says; the register counts down to 0."
+summary = "Repeat the next N bytes (2..32) up to 32 times. Zero skips the body; counts below 32 run to zero. Larger counts run (count & 31) + 1 times and are decremented by that amount."
 status = "confirmed"
 sources = ["oracle", "hardware"]
-notes = "objdump prints the body after this line, indented, then a line with }. JieLi's assembler takes `rep r1 {` + body + `}` and works out N (the body's length in bytes, 2..32) itself; objdump drops the ` {` when the rep word is the last word of an enclosing rep body. [hardware] The body runs as many times as the count register says (1..7 tried), and the register is 0 afterwards; the flags are those the body leaves (hw/fm1-2026-10-24-v3). A count of 0 was not tried."
+notes = "objdump prints the body after this line, indented, then a line with }. JieLi's assembler takes `rep r1 {` + body + `}` and works out N (the body's length in bytes, 2..32) itself; objdump drops the ` {` when the rep word is the last word of an enclosing rep body. The flags are those the body leaves (hw/fm1-2026-10-24-v3). Count 64 executes once and leaves 63 [hardware, hw/fm1-2026-11-15-excprobe groups 4–5, fm1-edges]."
 
 [[insn.example]]
 bytes = "00 03"

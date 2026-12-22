@@ -181,6 +181,10 @@ Known so far [oracle, compiler; evidence in [COMPILER.md](COMPILER.md)]:
 
 - `rep` repeats the block after it: `rep r1 {` takes the count from a register, `rep 3 {` from a number
   (1..32); the body is 2..32 bytes (1..16 words).
+  For register count `c < 32`, the body runs `c` times and leaves zero; zero skips it.
+  For `c >= 32`, one `rep` runs `(c & 31) + 1` times and leaves `c` minus that many
+  iterations. For example, 32 runs once and leaves 31
+  [hardware, [groups 4–5](../hw/fm1-2026-11-15-excprobe/README.md), fm1-edges].
 - The closing `}` of a block takes no bytes; a `rep` body's length is in the `rep` word, an `if` block's
   shape in the opener's second word (above).
 - Shift amounts run 1..32 (1..64 for pairs); a zero amount field means 32 (64).
