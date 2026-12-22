@@ -118,7 +118,8 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   misaligned word loads, the tested canonical unnamed integer/floating branches, and the four non-round-tripping floating
   branch conditions (`!=`, `u==`, `uno`, `ord`). Run 4 also observed resets in both `btbclr` cases,
   `syscall`, `idle`, one of two `sevg` cases and the r7/r15 `callns` cases with flags 15. These are
-  observations in the ROM runner, not proof of intrinsic traps. The `mem2.hh.rh` forms run as 16 x 32
+  observations in the ROM runner. [ISA §7](ISA.md) identifies application exception causes for
+  specific encodings; other selector values and contexts remain open. The `mem2.hh.rh` forms run as 16 x 32
   multiplies. The seven unnamed block forms ran like AND-zero blocks in the tested operand grid.
 - The `.c` pushes store exactly what the plain pushes do; what `c` changes is unknown. `reti` and `usp` read
   values that stay fixed within a batch and differ between batches (ROM state, untested).

@@ -213,6 +213,19 @@ becomes `(22,0)` without a trap, versus `(22,1)` with the plain add [fm1-edges].
 
 ## 7. Interrupts, exceptions and modes
 
+On AC791N with application exception handling, these forms raise vector 1 with `EMU_MSG = 2`
+(illegal instruction) [fm1-edges]:
+
+- Signed and unsigned `mul`, `madd` and `msub` in the `mem2.hh.i` family with zero strides.
+- Register and pair forms of vector `all`, `any` and `cmp` with unnamed conditions 4 and 14.
+- Unnamed long integer branches with conditions 4 and 14 (register, immediate and modified
+  immediate), and floating register branches with conditions 4–7 and 14.
+
+The saved `reti` can point beyond the offending instruction: offsets of 18 and 20 bytes from
+the start occurred for four- and six-byte forms respectively. These are not fixed instruction
+lengths or guaranteed exception latencies. A misaligned word load instead raises `EMU_MSG = 1`
+and can already have returned the aligned-down word [fm1-edges, [alignment](../hw/fm1-2026-11-15-excprobe/README.md)].
+
 In the ROM download context, `cli` clears `icfg` bit 9 and `sti` sets it. `cli.r` also returns the previous
 `icfg` in its operand register; `sti.r` takes bit 9 from the operand without replacing the other observed
 bits. Flags stay unchanged. These are the tested state changes; interrupt delivery was not measured
