@@ -196,6 +196,18 @@ JieLi's assembler would choose for its line. Branches start short and grow by re
 - On the FM-1: the IR test (255/255, `hw/fm1-2026-10-25-cgtest`), `ctest.c` (960/960, `hw/fm1-2026-10-25-ctest`;
   after the code-size work with hardware float, 1140/1140 at -O2 and at -Os, `hw/fm1-2026-10-25-ctest2`) and
   `examples/fm1-blink`, a timer interrupt handled in C at 100 Hz (`hw/fm1-2026-10-25-blink`).
+- The C and C++ libraries, on the FM-1 as RAM images (2026-12-22):
+  - libc++'s own tests, a sample of 1135 of its 8783 `.pass.cpp` files (about one in eight): 1119 pass, 15 are too
+    big for the RAM a test gets, and one needs a 400 KB `std::vector`. 616 of them were built at -Os for `ac791n`
+    and 519 at -O2 for the generic CPU. Nine more files do not compile, for the parts left out on purpose (files,
+    time zones, parallel algorithms).
+  - picolibc's own tests, 175 files at -O2: every one that its build enables and that fits passes, except those for
+    a UTF-8 locale (this build has only the `C` one) and `test-math-errhandling`: the values are right, but the FPU
+    returns signalling NaNs for invalid operations and keeps no exception flags. 19 need files or threads and do
+    not link; three are too big.
+  - A program over most of the C library and one over most of libc++ print the same as on a PC, except for
+    `printf("%.17g")` and `isblank('\t')` ([TOOLCHAIN.md](TOOLCHAIN.md#the-c-and-c-libraries)) and the last digit of
+    two `float` functions.
 
 ## The runtime
 
