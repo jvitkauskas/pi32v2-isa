@@ -34,7 +34,6 @@ and how it is checked.
 | `byval` (a struct argument as JieLi's clang writes it: a pointer to the caller's copy) | done |
 | Parallel issue: `A #` and a short load or store as one packet, instructions moved to make pairs (`PI32V2Packetize`) | done: Snoop37 2.7.2 built with it runs on the SMK-37 Pro |
 | JieLi's bitcode (LLVM 4.0.1: the AC79 SDK's libraries), compiled by `llc` or `ld.lld`'s LTO (below) | done: 4898 of the SDK's 4900 objects; JieLi's compiler rejects the other two |
-| 64-bit atomics | not yet |
 
 ## Building
 

@@ -61,6 +61,9 @@ _Bool atomic_cas(u32 n, volatile void *p, void *expected, const void *value, int
   return i == n;
 }
 
+/* What the compiler answers itself when it knows the size (std::atomic<int>::is_always_lock_free), which this must
+   agree with: true where it makes __sync_* calls or plain accesses. Those calls do hold the core lock, for a few
+   instructions with interrupts masked, so no interrupt or task can meet it taken. */
 _Bool atomic_is_lock_free(u32 n, const volatile void *p) __asm__("__atomic_is_lock_free");
 _Bool atomic_is_lock_free(u32 n, const volatile void *p) {
   return (n == 1 || n == 2 || n == 4) && !((u32)p & (n - 1));
