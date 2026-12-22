@@ -84,7 +84,7 @@ logarithms to 4·10⁻⁷. The conversions are exact.
 
 ## Time, cores and interrupts
 
-- 18 cycles for every mode but 11 to 14 and 27 to 30, which take 5; no less when the next instruction does not need the
+- 18 cycles for modes 0 to 10 and 16 to 26, 5 for 11 to 14 and 27 to 30; no less when the next instruction does not need the
   result. So the unit is of no use for a sum or a product, and mode 26 is not a faster division.
 - The defined modes keep no state that an interrupt handler would have to save: with a timer interrupt using `copex` in
   its handler at 40 kHz, 3.8 million results outside it were right, and so were the handler's. (15 and 31 were not in
