@@ -191,6 +191,20 @@ Known so far [oracle, compiler; evidence in [COMPILER.md](COMPILER.md)]:
 - The vector compares `all`/`any`/`cmp(...) (v)` in F000..F7FF print without the `#` other twins carry.
 - `.pin` post-increment steps by the access size only (±4, ±2, ±1), the sign picked by one bit.
 
+Nested openers need not compose as structured loops or conditions. For the following FM-1
+forms, let `X`, `Y`, `Z` be consecutive two-byte increments of distinct registers.
+`if₂(a)` controls two instructions when `a == 0`; `if₁(b)` controls one when `b == 0`.
+`rep(count, bytes)` gives the immediate count and body length [fm1-edges].
+
+| Instruction sequence | Execution counts for X, Y, Z |
+|---|---|
+| `if₂(a) if₁(b) X Y Z` | `(1,1,1)` for a=0, `(0,1,1)` for a=1, independent of b |
+| `if₂(a) rep(3,2) X Y Z` | `(3,1,1)` for a=0, `(2,1,1)` for a=1 |
+| `rep(2,6) if₁(b) X Y Z` | `(2,1,1)` for b=0, `(0,1,1)` for b=1 |
+| `rep(2,6) rep(3,2) X Y Z` | `(4,2,1)` |
+
+These counts apply to the indicated layouts and Boolean inputs only.
+
 **Pending:** delay slots, if any.
 
 ## 7. Interrupts, exceptions and modes

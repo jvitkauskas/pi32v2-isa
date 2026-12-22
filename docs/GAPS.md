@@ -103,7 +103,7 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   power and interrupt configurations remain untested. Peer SEVL/SEVG does not wake CPU0 IDLE early
   before its TIMER5 handler; CPU0 SEVL/SEVG leaves CPU1 sampled at IDLE with no ACK at icfg 0/0x300,
   as in the controls. These identify tested non-wake contexts, not a universal event-routing rule.
-- Not tried: a block or pair whose B is not a 16-bit load or store, nested blocks.
+- [ISA §6](ISA.md) covers four nested layouts; general nesting rules and non-memory slot B remain open.
 - `copex.ppi`: run 5 reproduces different mode-15 outputs after restoring all GPR inputs and flags,
   including the old destination, and inserting waits. Unobserved state/history remains unresolved
   ([run 5](../hw/fm1-2026-10-24-v5/README.md), earlier [report](../hw/report-q.md)). Application
