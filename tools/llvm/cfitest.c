@@ -12,7 +12,7 @@ static NI int vla8(int n, int a4, int a5, int a6, int a7, int a8) {
 /* more than one step of sp */
 static NI int big(int n) { int a[3000]; a[n] = 0; return fill(a, n) + a[n]; }
 /* returns in the middle, in an if block or not */
-static NI int early(int x) { int a[4]; if (x < 2) return x; if (leaf(x) & 1) return fill(a, 4); return early(x - 1) + a[x & 3] * 0; }
+static NI int early(int x) { int a[4] = {0}; if (x < 2) return x; if (leaf(x) & 1) return fill(a, 4); return early(x - 1) + a[x & 3] * 0; }
 static NI int early2(int x, int y) { if (!x) return 7; V[1] = leaf(y); if (V[1] == 5) return y; V[2] = leaf(x); return V[2]; }
 static NI int va(int n, ...) {
   __builtin_va_list l; __builtin_va_start(l, n); int s = 0;

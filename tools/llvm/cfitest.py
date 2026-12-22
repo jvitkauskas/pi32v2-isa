@@ -7,7 +7,8 @@
 
 tools/llvm/ctest.c (or FILE.c, whose FUNCTION takes no arguments) is compiled with -g and the flags given, and run.
 Before every instruction the tables are asked for the caller's sp, r4-r15 and the return address, for every frame of
-the call stack; they must be what they were when the function was called.
+the call stack; they must be what they were when the function was called. Not compared: r4-r15 as the caller of an
+outlined piece (OUTLINED_FUNCTION_N) sees them, since the piece is part of that caller and may use them itself.
 """
 import argparse
 import random
@@ -27,7 +28,7 @@ ROW = re.compile(r"^  0x([0-9a-f]+): CFA=(\w+)([+-]\d+)?(?:: (.*))?$")
 
 
 def rows(bin_dir, obj):
-    """[(offset in .text, base register, CFA offset, {register: offset from the CFA})], and the covered ranges."""
+    """[(offset in .text, base register, CFA offset, {register: offset from the CFA, or the rule})], and the covered ranges."""
     text = subprocess.run([str(bin_dir / "llvm-dwarfdump"), "--debug-frame", str(obj)], capture_output=True,
                           text=True, check=True).stdout.split(".eh_frame contents")[0]
     out, ranges = [], []
@@ -41,7 +42,7 @@ def rows(bin_dir, obj):
             for item in (m[4] or "").split(", ") if m[4] else []:
                 name, where = item.split("=", 1)
                 at = re.fullmatch(r"\[CFA([+-]\d+)?\]", where)
-                saved[name.upper()] = int(at[1] or 0) if at else None
+                saved[name.upper()] = int(at[1] or 0) if at else where
             out.append((int(m[1], 16), m[2].upper(), int(m[3] or 0), saved))
     return sorted(out, key=lambda r: r[0]), sorted(ranges)
 
@@ -71,16 +72,24 @@ class Checked(ctest.StubCPU):
                 return f"no table for {pc:#x}"
             _, base, off, saved = row
             cfa = (sp if base == "SP" else regs[int(base[1:])]) + off
+            outermost = False
             for name, at in saved.items():
+                if name == "RETS" and at == "undefined":        # an interrupt handler
+                    outermost = True
+                    continue
+                if not isinstance(at, int):
+                    return f"frame {depth}: {name} is {at}"
                 v = self.mem_word(cfa + at)
                 if name == "RETS":
                     rets = v
                 else:
                     regs[int(name[1:])] = v
             pc, sp = rets & ~1, cfa
-            if want and sp != want_sp:
+            if sp != want_sp:
                 return f"frame {depth}: sp {sp:#x}, not {want_sp:#x}"
-            if pc != want_ra & ~1:
+            if outermost and depth + 1 < len(self.frames):
+                return f"frame {depth}: the outermost, but it was called"
+            if not outermost and pc != want_ra & ~1:
                 return f"frame {depth}: return address {pc:#x}, not {want_ra:#x}"
             for r in range(4, 16) if want else ():
                 if regs[r] != want[r]:
@@ -99,20 +108,19 @@ class Checked(ctest.StubCPU):
         wrong = self.unwind()
         call = self.decode(at)[0].id.startswith("call")
         super().step()
-        # (at a call of an outlined piece of a prologue the tables already say how it leaves the frame)
-        if wrong and not (call and self.pc in self.outlined):
+        if wrong:
             self.bad.setdefault(at, wrong)
         if call and self.pc not in self.stubs and self.rets == self.seq:
-            # (an outlined piece of a function may change sp and the registers the function has saved)
             self.frames.append((self.sp, self.rets, None if self.pc in self.outlined else list(self.R)))
         self.returned()
 
     def returned(self):
-        while self.frames and self.pc == self.frames[-1][1] and self.frames[-1][2] is None or \
-                self.frames and self.frames[-1][:2] == (self.sp, self.pc):
+        while self.frames and self.frames[-1][:2] == (self.sp, self.pc):
             self.frames.pop()
 
     def call(self, address, args, limit=2_000_000):
+        # (a rule for a register that was not saved must not be right by chance)
+        self.R[4:] = [0x5A000000 + r * 0x010101 for r in range(4, 16)]
         self.frames = [(self.sp, ctest.sim.RETURN, list(self.R))]
         return super().call(address, args, limit)
 
@@ -124,7 +132,7 @@ def main():
     p.add_argument("--source", type=Path, default=HERE / "ctest.c")
     p.add_argument("--run")
     p.add_argument("flags", nargs="*")
-    a = p.parse_args()
+    a = p.parse_intermixed_args()
     ctest.BIN = a.bin
     rng = random.Random(1)
     if a.run:
@@ -141,6 +149,8 @@ def main():
         offsets = {s.name: s.value for s in o.symbols if s.name}
         cpu = Checked(stubs, table, ranges, 0)
         syms = cpu.load_elf(image)
+        for at in range(ctest.sim.STACK_TOP - 0x10000, ctest.sim.STACK_TOP, 4):
+            cpu.mem.write(at, (0xA5000001 + at).to_bytes(4, "little"))
         cpu.outlined = {v for n, v in syms.items() if n.startswith("OUTLINED_FUNCTION_")}
         cpu.base = syms[tests[0][0]] - offsets[tests[0][0]]
         stopped = 0
