@@ -205,6 +205,10 @@ forms, let `X`, `Y`, `Z` be consecutive two-byte increments of distinct register
 
 These counts apply to the indicated layouts and Boolean inputs only.
 
+An ALU instruction in the second slot need not produce its sequential result. For
+`r0 = r0 + r0 #` followed by the two-byte `r1 = r1 + 1`, initial `(r0,r1) = (11,0)`
+becomes `(22,0)` without a trap, versus `(22,1)` with the plain add [fm1-edges].
+
 **Pending:** delay slots, if any.
 
 ## 7. Interrupts, exceptions and modes
