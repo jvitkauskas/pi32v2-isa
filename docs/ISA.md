@@ -34,7 +34,7 @@ prints, which its assembler also accepts as `sr<n>` [oracle]:
 | `sr3` | `rets` | return address from a subroutine call | what was written to it, cut to bits 26..1: bit 0 and bits 31..27 read back as 0 |
 | `sr4` | (none) | not yet known; printed `sr4` | 0 |
 | `sr5` | `psr` | processor status | the flags N Z C V in bits 3..0, the rest 0; pushing it (not reading it) clears the flags |
-| `sr6` | `cnum` | not yet known (core number?) | 0 |
+| `sr6` | `cnum` | core number: 0 on CPU0, 1 on [CPU1](CPU1.md) [fm1-edges] | 0 |
 | `sr7` | `uspn` | not yet known [oracle] | 0 |
 | `sr8` | `sspn` | not yet known [oracle] | 0 |
 | `sr9` | `icfgn` | not yet known [oracle] | 0 |
