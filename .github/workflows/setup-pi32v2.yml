@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Julius Vitkauskas
 # SPDX-License-Identifier: MIT-0
 # Checks the setup-pi32v2 action with a pi32v2-llvm release on every runner it supports: installs it, compiles and
-# links a program that needs the builtins, and builds examples/fm1-blink into a .fwsc package.
+# links a program that needs the builtins, and builds examples/fm1-blink's C and C++ applications into .fwsc packages.
 name: setup-pi32v2
 on:
   workflow_dispatch:
@@ -42,4 +42,9 @@ jobs:
           "$bin/clang" --target=pi32v2 -O2 -ffreestanding -c examples/fm1-blink/blink.c -o out/blink.o
           "$bin/ld.lld" -T examples/fm1-blink/fm1.ld out/crt0.o out/blink.o -o out/blink.elf
           "$py" tools/hwtest/fm1app.py out/blink.fwsc --from-elf out/blink.elf
-          ls -l out/blink.fwsc
+          "$bin/clang++" --target=pi32v2 -mcpu=ac791n -Os -std=c++23 -fno-exceptions -fno-c++-static-destructors \
+            -ffunction-sections -fdata-sections -c examples/fm1-blink/morse.cpp -o out/morse.o
+          "$bin/clang++" --target=pi32v2 -mcpu=ac791n -nostartfiles -Wl,--gc-sections -T examples/fm1-blink/fm1.ld \
+            out/crt0.o out/morse.o -o out/morse.elf
+          "$py" tools/hwtest/fm1app.py out/morse.fwsc --from-elf out/morse.elf
+          ls -l out/*.fwsc

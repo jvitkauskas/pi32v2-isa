@@ -22,9 +22,11 @@ and how it is checked.
 | `clang`: target info (type sizes, `__PI32V2__`), ABI (aggregates by pointer, sret), driver (`-mcpu`, links with `ld.lld`) | done |
 | `clang`: JieLi's `__builtin_pi32v2_*` (the bit operations as generic IR, the others as the instruction) | done |
 | Runtime: compiler-rt's builtins (soft float, 64-bit multiply/divide), `tools/llvm/build_builtins.sh` | done: all 120 generic sources |
+| C library (picolibc) and C++ library (libc++, without exceptions and threads), built by the fork's `.github/pi32v2/libraries.py` ([TOOLCHAIN.md](TOOLCHAIN.md#the-c-and-c-libraries)) | done: on the FM-1, their own tests below |
+| C++ exceptions: the tables and landing pads as JieLi's compiler has them; no unwinder (libunwind has no pi32v2 port) | compiler only |
 | Linker (`ld.lld`), relocations as JieLi's `ld` ([LINKER.md](LINKER.md) section 3) | done: the corpus below |
 | Interrupt handlers (`__attribute__((interrupt))`: `psr`, `reti` and the registers used saved, `rti`) | done: on the FM-1 |
-| Atomics: loads, stores, fences inline; read-modify-write as `__sync_*` calls (`tools/llvm/runtime`: interrupts masked, the core lock held) | done |
+| Atomics: loads, stores, fences inline; read-modify-write as `__sync_*` calls (`tools/llvm/runtime`: interrupts masked, the core lock held); larger and unaligned types as `__atomic_*` calls, the same way | done |
 | Inline assembly (`r`, `w`/`W`, `d`/`D` constraints), a frame pointer (`r7`) for dynamic stack | done |
 | An FM-1 application from this toolchain alone (`examples/fm1-blink`) | done: on the FM-1 |
 | m-bootloader 1.2 (FM-1, SMK-37) and fm1-base's template from this toolchain alone | done: on the hardware (`hw/fm1-2026-10-25-open-firmware`) |
@@ -32,7 +34,6 @@ and how it is checked.
 | `byval` (a struct argument as JieLi's clang writes it: a pointer to the caller's copy) | done |
 | Parallel issue: `A #` and a short load or store as one packet, instructions moved to make pairs (`PI32V2Packetize`) | done: Snoop37 2.7.2 built with it runs on the SMK-37 Pro |
 | JieLi's bitcode (LLVM 4.0.1: the AC79 SDK's libraries), compiled by `llc` or `ld.lld`'s LTO (below) | done: 4898 of the SDK's 4900 objects; JieLi's compiler rejects the other two |
-| 64-bit atomics | not yet |
 
 ## Building
 
@@ -194,6 +195,18 @@ JieLi's assembler would choose for its line. Branches start short and grow by re
 - On the FM-1: the IR test (255/255, `hw/fm1-2026-10-25-cgtest`), `ctest.c` (960/960, `hw/fm1-2026-10-25-ctest`;
   after the code-size work with hardware float, 1140/1140 at -O2 and at -Os, `hw/fm1-2026-10-25-ctest2`) and
   `examples/fm1-blink`, a timer interrupt handled in C at 100 Hz (`hw/fm1-2026-10-25-blink`).
+- The C and C++ libraries, on the FM-1 as RAM images (2026-12-22):
+  - libc++'s own tests, a sample of 1135 of its 8783 `.pass.cpp` files (about one in eight): 1119 pass, 15 are too
+    big for the RAM a test gets, and one needs a 400 KB `std::vector`. 616 of them were built at -Os for `ac791n`
+    and 519 at -O2 for the generic CPU. Nine more files do not compile, for the parts left out on purpose (files,
+    time zones, parallel algorithms).
+  - picolibc's own tests, 175 files at -O2: every one that its build enables and that fits passes, except those for
+    a UTF-8 locale (this build has only the `C` one) and `test-math-errhandling`: the values are right, but the FPU
+    returns signalling NaNs for invalid operations and keeps no exception flags. 19 need files or threads and do
+    not link; three are too big.
+  - A program over most of the C library and one over most of libc++ print the same as on a PC, except for
+    `printf("%.17g")` and `isblank('\t')` ([TOOLCHAIN.md](TOOLCHAIN.md#the-c-and-c-libraries)) and the last digit of
+    two `float` functions.
 
 ## The runtime
 

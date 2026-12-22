@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: MIT-0 */
 /* Start-up of an FM-1 application built with the open toolchain. m-bootloader calls the entry (0x02000120) with
    interrupts disabled, on its own stacks (m-bootloader docs/SPEC.md section 6.5); this sets up the application's
-   stacks, copies .data, clears .bss and calls main. */
+   stacks, copies .data, clears .bss, runs the constructors of C++'s global objects (and C's
+   __attribute__((constructor)) functions) and calls main. */
 
 	.section .entry,"ax"
 	.globl _start
@@ -28,5 +29,11 @@ _start:
 	[r2+0] = r0
 	r2 = r2 + 4
 	goto 4b
-5:	call main
-6:	goto 6b
+5:	r4 = __init_array_start
+	r5 = __init_array_end
+6:	if (r4 == r5) goto 7f
+	r0 = [r4++=4]
+	call r0
+	goto 6b
+7:	call main
+8:	goto 8b

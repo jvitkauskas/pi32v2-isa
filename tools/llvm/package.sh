@@ -2,14 +2,15 @@
 # SPDX-FileCopyrightText: 2026 Julius Vitkauskas
 # SPDX-License-Identifier: MIT-0
 # Build the pi32v2 toolchain package: clang, ld.lld and the binary tools of the LLVM fork (only the PI32V2
-# target, statically linked, no assertions), compiler-rt's builtins with this repo's runtime folded in, and
-# pi32v2- prefixed names, installed in PREFIX and packed as a tarball next to it.
+# target, statically linked, no assertions), compiler-rt's builtins with this repo's runtime folded in, picolibc and
+# libc++ (built by the fork's .github/pi32v2/libraries.py, which downloads picolibc), and pi32v2- prefixed names,
+# installed in PREFIX and packed as a tarball next to it.
 #
 #   tools/llvm/package.sh LLVM_PROJECT_DIR BUILD_DIR PREFIX
 #
 # The result runs on any x86-64 Linux; clang defaults to --target=pi32v2 (also as pi32v2-clang), links with
-# ld.lld and finds the builtins itself. There is no C library yet: link firmware with -nostartfiles -nolibc and
-# its own start-up code and linker script (examples/fm1-blink).
+# ld.lld and finds the builtins and libraries itself. Link firmware with -nostartfiles and its own start-up code and
+# linker script (examples/fm1-blink).
 set -eu
 src=$(cd "$1" && pwd) build=$2 prefix=$3
 here=$(cd "$(dirname "$0")" && pwd)
@@ -38,6 +39,9 @@ resource=$("$prefix/bin/clang" -print-resource-dir)
 mkdir -p "$resource/lib/pi32v2"
 rm -f "$resource/lib/pi32v2/libclang_rt.builtins.a"
 "$prefix/bin/llvm-ar" rcs "$resource/lib/pi32v2/libclang_rt.builtins.a" "$build/runtime"/*.o "$build/runtime"/rt/*.o
+
+# the C and C++ libraries
+python3 "$src/.github/pi32v2/libraries.py" --src "$src" --prefix "$prefix" --build "$build/libraries"
 
 # pi32v2- names (the driver takes the target from the prefix)
 for t in clang clang++ ld.lld; do
