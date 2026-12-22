@@ -37,6 +37,8 @@ def rows(bin_dir, obj):
         if m:
             ranges.append((int(m[1], 16), int(m[2], 16)))
         m = ROW.match(line)
+        if not m and re.match(r"  0x[0-9a-f]+: ", line):
+            raise SystemExit(f"a rule this does not know: {line}")
         if m and ranges:
             saved = {}
             for item in (m[4] or "").split(", ") if m[4] else []:
@@ -53,14 +55,15 @@ class Checked(ctest.StubCPU):
         self.table, self.starts, self.ranges, self.base = table, [r[0] for r in table], ranges, base
         self.range_starts = [r[0] for r in ranges]
         self.frames, self.checked, self.bad, self.deepest = [], 0, {}, 0
-        self.outlined = set()
+        self.outlined = []
 
     def row(self, pc):
         at = pc - self.base
         k = bisect_right(self.range_starts, at) - 1
         if k < 0 or at >= self.ranges[k][1]:
             return None
-        return self.table[bisect_right(self.starts, at) - 1]
+        i = bisect_right(self.starts, at) - 1
+        return self.table[i] if i >= 0 and self.starts[i] >= self.ranges[k][0] else None
 
     def unwind(self):
         """Every frame, from the innermost out."""
@@ -71,6 +74,8 @@ class Checked(ctest.StubCPU):
             if row is None:
                 return f"no table for {pc:#x}"
             _, base, off, saved = row
+            if base != "SP" and not re.fullmatch(r"R\d+", base):
+                return f"frame {depth}: the CFA is {base}"
             cfa = (sp if base == "SP" else regs[int(base[1:])]) + off
             outermost = False
             for name, at in saved.items():
@@ -79,6 +84,8 @@ class Checked(ctest.StubCPU):
                     continue
                 if not isinstance(at, int):
                     return f"frame {depth}: {name} is {at}"
+                if cfa + at < sp:                               # an interrupt may have overwritten it
+                    return f"frame {depth}: {name} is saved below sp"
                 v = self.mem_word(cfa + at)
                 if name == "RETS":
                     rets = v
@@ -111,8 +118,15 @@ class Checked(ctest.StubCPU):
         if wrong:
             self.bad.setdefault(at, wrong)
         if call and self.pc not in self.stubs and self.rets == self.seq:
-            self.frames.append((self.sp, self.rets, None if self.pc in self.outlined else list(self.R)))
+            self.frames.append((self.sp, self.rets, None if self.piece() else list(self.R)))
         self.returned()
+        # (a piece can end in a goto to a function: that one has to keep what it finds)
+        if self.frames and self.frames[-1][2] is None and not self.piece():
+            self.frames[-1] = (*self.frames[-1][:2], list(self.R))
+
+    def piece(self):
+        """Whether pc is in an outlined function."""
+        return any(a <= self.pc < b for a, b in self.outlined)
 
     def returned(self):
         while self.frames and self.frames[-1][:2] == (self.sp, self.pc):
@@ -151,7 +165,8 @@ def main():
         syms = cpu.load_elf(image)
         for at in range(ctest.sim.STACK_TOP - 0x10000, ctest.sim.STACK_TOP, 4):
             cpu.mem.write(at, (0xA5000001 + at).to_bytes(4, "little"))
-        cpu.outlined = {v for n, v in syms.items() if n.startswith("OUTLINED_FUNCTION_")}
+        cpu.outlined = [(syms[s.name], syms[s.name] + s.size) for s in o.symbols
+                        if s.name.startswith("OUTLINED_FUNCTION_")]
         cpu.base = syms[tests[0][0]] - offsets[tests[0][0]]
         stopped = 0
         for name, args, _ in tests:
