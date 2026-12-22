@@ -28,14 +28,17 @@ Key observations:
 - **Defined modes (0..14, 16..30):** Bit 4 selects fixed-point (`0..10`) vs. single-precision float
   (`16..26`). Modes `11..14` and `27..30` are identical single-result float/conversion ops that copy
   `s_hi` unchanged to `r_hi`.
-- **Zero-angle edge case (modes 1 and 4):** `V0 = (0, 0)` returns `00000000/00000000` (`hi = 0`,
-  not `29`).
+- **Zero results (modes 1 and 4):** `V0 = (0, 0)` returns `00000000/00000000` (`hi = 0`, not `29`). (The
+  [FM-1 run](../fm1-2026-12-23-copex/README.md): mode 4 does so for every `y = 0`, mode 1 for `x = y = 0` only.)
 - **Float underflow wrap (modes 20, 21, 25, 26):** When a float result is too small to represent as
   normal binary32, the hardware wraps the exponent to large values rather than flushing to zero
   (also observed in FM-1 captures).
-- **Undefined modes 15 and 31:** Fall through to hyperbolic CORDIC without clearing the internal
-  angle register `z`, making outputs depend on prior `copex` instructions. The residual angle can
-  be large (not only LSB jitter), as seen in FM-1 captures (`hw/fm1-2026-10-24/followup-q2.jsonl`).
+- **Undefined modes 15 and 31:** The outputs depend on prior `copex` instructions, and not only in the last bits, as
+  FM-1 captures show (`hw/fm1-2026-10-24/followup-q2.jsonl`). They look like a hyperbolic CORDIC whose angle register
+  is not cleared first; no run has established that.
+
+`[COPEX] m23(Q23 1.5)` in the log is not a check of ln(1.5): mode 23 takes a float, the probe gave it a fixed-point
+number, and the serial library printed `%f` literally. The FM-1 run has the logarithm's checks.
 
 ## 2. ISA gap probes (`[ISA-GAP]`)
 
@@ -47,8 +50,8 @@ Key observations:
    - Both `mod0(off=4)` and `mod2(off=4)` load `0xaaaa1111`, confirming
      `npc = (pc + 4) & ~3` (instruction end rounded down to a word boundary, so `pc + 2` at 2 mod 4).
 3. **`push.rmask` vs. `push.rmask.c` timing:**
-   - 50,000 push/pop iterations on normal stack RAM: `2943 us` plain vs. `3056 us` `(c)` (no
-     meaningful speed difference; what `(c)` changes remains open).
+   - 50,000 push/pop iterations on normal stack RAM: `2943 us` plain vs. `3056 us` `(c)` (one
+     measurement each; what `(c)` changes remains open).
 4. **Nested blocks:**
    - `rep` containing `if`: `c=0 -> 3`, `c=1 -> 0` (works).
    - `if` containing `if`: `(0,0)->1, (0,1)->1, (1,0)->0, (1,1)->0` (inner predicate ignored).

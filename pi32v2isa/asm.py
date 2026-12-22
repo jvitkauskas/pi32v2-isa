@@ -832,7 +832,7 @@ class Insn(Item):
 
     def emit(self, asm, sec, off, out):
         self.sec, self.off = sec, off
-        data, reloc = asm.encode_cand(self, self.chosen, off)
+        data, reloc = asm.encode_cand(self, self.chosen, off, final=True)
         if reloc:
             out.relocs.append((off, reloc[0], reloc[1].name, reloc[2]))
         out.data += data
@@ -1155,7 +1155,7 @@ class _Core:
         return True
 
     # -- emission of instructions --------------------------------------------------------------------------
-    def encode_cand(self, item, cand, off):
+    def encode_cand(self, item, cand, off, final=False):
         """(bytes, reloc or None) for candidate `cand` of `item` at section offset `off`, or None if it cannot
         be encoded with the current layout. A reloc is (type, symbol, addend)."""
         insn = cand.insn
@@ -1229,12 +1229,12 @@ class _Core:
                     if raw is None:
                         return None
                     values[name] = raw
-        note = self.chip and tbl.hw_note(insn, self.chip, values)
+        note = final and self.chip and tbl.hw_note(insn, self.chip, values)    # not of a form the layout only tries
         if note:
             msg = f"{item.loc}: {insn.id} {note} on the {self.chip} (isa/pi32v2.toml, hw)"
             if self.chip_errors:
                 raise AsmError(msg)
-            self.hw_warnings[msg] = None        # the encoder runs once per relaxation pass: keep each once
+            self.hw_warnings[msg] = None
         data = bytearray(codec.encode(insn, values))
         if getattr(cand, "twin", False):
             data[1] |= 0x10

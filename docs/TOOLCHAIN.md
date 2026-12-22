@@ -68,6 +68,9 @@ adds `-nolibc`; `-nostdlibinc` hides the package's headers.
   `__builtin_pi32v2_*` (`cli`, `sti`, `csync`, `lockset`, `clz`, `uextra`, ...) are there
   ([COMPILER.md](COMPILER.md) section 3). `__builtin_pi32v2_popcount` is computed in software: the AC791N runs
   the `popcnt` instruction as a nop.
+- `#include <pi32v2_copex.h>` (`-mcpu=ac791n`): `copex_sinf`, `copex_expf`, `copex_logf`, `copex_atan2f` and others by
+  the chip's CORDIC instruction, 7 to 25 times as fast as `math.h`'s and good to about 22 bits; the builtin
+  `__builtin_pi32v2_copex` gives all its modes ([COPEX.md](COPEX.md)).
 - Atomics: `__atomic_*`/`__sync_*` up to 32 bits; read-modify-write operations mask interrupts and take the
   shared core lock, and so do all operations on larger types.
 - The assembler takes JieLi's syntax ([ASSEMBLER.md](ASSEMBLER.md)); `pi32v2-objdump -d` prints it.
@@ -101,6 +104,8 @@ What is not there:
   `static` in a function. Do not share these between tasks, interrupts or cores. `std::atomic` is safe there: up to
   32 bits it is a short call, and larger types are copied with interrupts masked.
 - **Files** (`<fstream>`, `<filesystem>`), `std::random_device`, `std::chrono::steady_clock`, time zones.
+
+`sqrtf` for `ac791n` uses the `copex` instruction and takes 106 cycles; it is exact.
 
 Differences from a PC: `std::max_align_t`, and so what `malloc` returns, is aligned to 4 bytes ([ABI.md](ABI.md));
 `isblank('\t')` is false through a C++ locale and in `std::regex`; `printf("%.17g")` prints the shortest digits that

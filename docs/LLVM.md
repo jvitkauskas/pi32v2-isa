@@ -207,6 +207,22 @@ JieLi's assembler would choose for its line. Branches start short and grow by re
   - A program over most of the C library and one over most of libc++ print the same as on a PC, except for
     `printf("%.17g")` and `isblank('\t')` ([TOOLCHAIN.md](TOOLCHAIN.md#the-c-and-c-libraries)) and the last digit of
     two `float` functions.
+  - `sqrtf` by `copex` with a correction: right for all 2^24 pairs of a mantissa and an odd or even exponent, and for
+    zeros, infinities, NaNs and subnormals (2026-12-23).
+- `pi32v2_copex.h` on the FM-1 (2026-12-23), 300 or 600 arguments a function over the range that the header states:
+
+  | Function | Cycles | `math.h`'s | Largest error |
+  | --- | --- | --- | --- |
+  | `copex_sinf`, `copex_cosf` | 20 | 276 | 2.4e-7 absolute, up to pi |
+  | `copex_tanf` | 25 | 364 | 3e-7 absolute up to 1 |
+  | `copex_expf` | 23 | 169 | 2.4e-7 relative |
+  | `copex_exp2f` | 24 | 460 | 9.8e-7 relative |
+  | `copex_logf` | 22 | 150 | 3e-7 absolute around 1 |
+  | `copex_powf` | 45 | 459 | 2e-7 (1 + abs(y ln x)) relative |
+  | `copex_tanhf` | 32 | 254 | 1.6e-7 absolute |
+  | `copex_sqrtf` | 20 | 106 (581 before `sqrtf` used `copex`) | 1.1e-7 relative |
+  | `copex_hypotf` | 22 | 232 | 1e-7 relative |
+  | `copex_atan2f` | 24 | 281 | 2.2e-7 absolute |
 
 ## The runtime
 

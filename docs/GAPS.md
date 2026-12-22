@@ -109,18 +109,11 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   dropped (no trap); nested `rep` containing `if` works, whereas `if` inside `if` ignores the inner predicate,
   `rep` inside `if` still runs the body once when the outer `if` is false, and `rep` inside `rep` does not
   stack (2x2 runs 3 times).
-- `copex.ppi`: AC791N hardware probes ([hw/xiaodu-2026-12-10-copex](../hw/xiaodu-2026-12-10-copex/README.md))
-  resolve all 30 defined modes (`n & 31`: fixed-point CORDIC `0..10` including exact Q-formats, `q_in = y` on
-  modes `7..8`, `int8(hi)` vs. `int32(hi)` shift formats, and valid input/saturation bounds; single-precision
-  float CORDIC/mul/div `16..26`; and single-result float add/sub/f2i/i2f `11..14` with identical mirrors
-  `27..30`, including non-IEEE-754 rounding and edge cases such as `hi = 0` on zero angle in modes `1`/`4` and
-  sub-binary32 exponent wrap in modes `20`/`21`/`25`/`26`, all documented in `isa/pi32v2.toml`). Modes `15`
-  and `31` are undefined default slots that fall through to hyperbolic CORDIC without clearing internal angle
-  register `z`, so results depend on earlier `copex` instructions (the leftover angle can be large, not only
-  LSB jitter—explaining the history dependence observed in [run 5](../hw/fm1-2026-10-24-v5/README.md),
-  [run app3](../hw/fm1-2026-10-24-app3/README.md), and `hw/fm1-2026-10-24/followup-q2.jsonl`). Both modes
-  remain marked `unpredictable` under `hw.ac791n`. Still open: an executable bit-exact model in
-  `tools/hwtest/semantics/`.
+- `copex`: the modes, ranges and special cases are known ([COPEX.md](COPEX.md)). Open: what modes 15 and 31 do. Their
+  results depend on the `copex` instructions before ([run 5](../hw/fm1-2026-10-24-v5/README.md),
+  [run app3](../hw/fm1-2026-10-24-app3/README.md)) and look like a hyperbolic rotation by a left-over angle; that is a
+  guess that fits the few values seen, not a tested rule. Also open: a bit-exact model (the documented formulas give
+  the values, not the last bits), and whether the parallel form `copex.ppi.p` computes the same.
 - Instruction revision 3 on this chip: it is not implemented as such. `popcnt.rr` does nothing, and the other
   revision-3 forms (`popcnt.r_pair`, `sat8.rr`, `vsat16`, `unpack4`, `sum` with `usat`/`ssat`/`msat`) behave
   exactly as an older form whose encoding differs by one selector bit. What they do on a revision-3 core is
@@ -131,9 +124,10 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   `syscall`, `idle`, one of two `sevg` cases and the r7/r15 `callns` cases with flags 15. These are
   observations in the ROM runner, not proof of intrinsic traps. The `mem2.hh.rh` forms run as 16 x 32
   multiplies. The seven unnamed block forms ran like AND-zero blocks in the tested operand grid.
-- The `.c` pushes store exactly what the plain pushes do and show no meaningful timing difference across
-  50,000 push/pop iterations on normal stack memory (2943 us plain vs. 3056 us `.c` in
-  [hw/xiaodu-2026-12-10-copex](../hw/xiaodu-2026-12-10-copex/README.md)); what `c` changes remains unknown.
+- The `.c` pushes store exactly what the plain pushes do; what `c` changes is unknown. One timing of 50,000 push and
+  pop pairs each took 2943 us with plain pushes and 3056 us with `.c`
+  ([hw/xiaodu-2026-12-10-copex](../hw/xiaodu-2026-12-10-copex/README.md)); it was not repeated, so whether the 4% are
+  the instruction's is open.
   `reti` and `usp` read values that stay fixed within a batch and differ between batches (ROM state, untested).
 
 ## ABI and object files

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 jumkey
+// SPDX-License-Identifier: MIT-0
 // Standalone source of the AC791N copex.ppi and ISA gap hardware probes
 // run on a Xiaodu smart speaker PCB (JieLi AC791N / WL82 @ 320 MHz).
 // Requires a Serial.printf / Serial.println / delay / micros environment.
