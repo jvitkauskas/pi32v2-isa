@@ -103,13 +103,11 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   power and interrupt configurations remain untested. Peer SEVL/SEVG does not wake CPU0 IDLE early
   before its TIMER5 handler; CPU0 SEVL/SEVG leaves CPU1 sampled at IDLE with no ACK at icfg 0/0x300,
   as in the controls. These identify tested non-wake contexts, not a universal event-routing rule.
-- Not tried: `rep` with a count of 0, a block or pair whose B is not a 16-bit load or store, nested blocks.
-- `copex.ppi`: run 5 reproduces different mode-15 outputs after restoring all GPR inputs and flags,
-  including the old destination, and inserting waits. Unobserved state/history remains unresolved
-  ([run 5](../hw/fm1-2026-10-24-v5/README.md), earlier [report](../hw/report-q.md)). Application
-  [run app3](../hw/fm1-2026-10-24-app3/README.md) repeats its entire eight-result sequence across two
-  software-reset launches, but still varies among equal target inputs within each launch. No numerical
-  model or hidden-state/reset rule follows from this reproducibility.
+- `copex`: the modes, ranges and special cases are known ([COPEX.md](COPEX.md)). Open: what modes 15 and 31 do. Their
+  results depend on the `copex` instructions before ([run 5](../hw/fm1-2026-10-24-v5/README.md),
+  [run app3](../hw/fm1-2026-10-24-app3/README.md)) and look like a hyperbolic rotation by a left-over angle; that is a
+  guess that fits the few values seen, not a tested rule. Also open: a bit-exact model (the documented formulas give
+  the values, not the last bits), and whether the parallel form `copex.ppi.p` computes the same.
 - Instruction revision 3 on this chip: it is not implemented as such. `popcnt.rr` does nothing, and the other
   revision-3 forms (`popcnt.r_pair`, `sat8.rr`, `vsat16`, `unpack4`, `sum` with `usat`/`ssat`/`msat`) behave
   exactly as an older form whose encoding differs by one selector bit. What they do on a revision-3 core is
@@ -120,10 +118,11 @@ are in [COMPILER.md](COMPILER.md), the special registers as read on the FM-1 in 
   `syscall`, `idle`, one of two `sevg` cases and the r7/r15 `callns` cases with flags 15. These are
   observations in the ROM runner, not proof of intrinsic traps. The `mem2.hh.rh` forms run as 16 x 32
   multiplies. The seven unnamed block forms ran like AND-zero blocks in the tested operand grid.
-- The `.c` pushes store exactly what the plain pushes do; what `c` changes is unknown. `reti` and `usp` read
-  values that stay fixed within a batch and differ between batches (ROM state, untested).
-- A few edges no case reached: the 32-bit clamp of `madd.mul2.prhrhi.{ssat,usat}`; `ld.w.npc.r` with the
-  instruction at 2 mod 4.
+- The `.c` pushes store exactly what the plain pushes do; what `c` changes is unknown. One timing of 50,000 push and
+  pop pairs each took 2943 us with plain pushes and 3056 us with `.c`
+  ([hw/xiaodu-2026-12-10-copex](../hw/xiaodu-2026-12-10-copex/README.md)); it was not repeated, so whether the 4% are
+  the instruction's is open.
+  `reti` and `usp` read values that stay fixed within a batch and differ between batches (ROM state, untested).
 
 ## ABI and object files
 

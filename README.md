@@ -48,6 +48,7 @@ Pro uses the same chip family.
 | look up an instruction | [docs/ISA.md](docs/ISA.md), the table [isa/pi32v2.toml](isa/pi32v2.toml) ([format](docs/TABLE-FORMAT.md)), `python3 -m pi32v2isa disasm` |
 | use the assembler, linker or objdump | [docs/ASSEMBLER.md](docs/ASSEMBLER.md), [docs/LINKER.md](docs/LINKER.md), [docs/OBJDUMP.md](docs/OBJDUMP.md), [docs/ELF.md](docs/ELF.md) |
 | know how a fact was established, or add one | [docs/SOURCES.md](docs/SOURCES.md), [docs/ORACLE.md](docs/ORACLE.md), [hw/](hw/README.md), [AGENTS.md](AGENTS.md) |
+| compute sines, exponentials or square roots fast (`copex`) | [docs/COPEX.md](docs/COPEX.md) |
 | know what is still open | [docs/GAPS.md](docs/GAPS.md) |
 | use the second core | [docs/CPU1.md](docs/CPU1.md) |
 
