@@ -51,6 +51,7 @@ Pro uses the same chip family.
 | compute sines, exponentials or square roots fast (`copex`) | [docs/COPEX.md](docs/COPEX.md) |
 | know what is still open | [docs/GAPS.md](docs/GAPS.md) |
 | use the second core | [docs/CPU1.md](docs/CPU1.md) |
+| map SRAM pages and handle data faults on the FM-1 | [docs/MMU.md](docs/MMU.md) |
 
 ## Repository map
 

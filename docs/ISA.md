@@ -213,6 +213,9 @@ Other context known so far: separate return registers for interrupts, exceptions
 `retx`, `rete`), and user and supervisor stack pointers (`usp`, `ssp`) [kagaimiq-jielie]. Firmware switches
 `sp` between them and saves `psr`, `rets` and `reti` on entry to a handler [sources-in-use].
 
+On the FM-1 a [data MMU fault](MMU.md#exception-return-and-paging) can arrive after later instructions
+have changed registers or memory. Returning via `reti` does not retry the access [fm1-mmu].
+
 ## 8. CPU variants and features
 
 **Pending.** The toolchain ships pi32v2 libraries for CPU models `r1`..`r5`, each also as a "large" build
